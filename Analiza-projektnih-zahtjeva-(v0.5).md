@@ -1,7 +1,7 @@
 # Specifikacija zahtjeva (Requirements specification)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.3 (nacrt)
+**Verzija:** 0.5 (nacrt)
 **Napomena:** Vrijednosti označene sa **TBD** potrebno je potvrditi sa predmetnim profesorom ili mjerenjem u toku razvoja.
  
 ---
@@ -13,9 +13,9 @@ Dokument definiše funkcionalne i nefunkcionalne zahtjeve za autonomno vozilo za
  
 ### 1.2 Opis sistema
 Sistem se sastoji od:
-- **vozila** zasnovanog na JoyCar platformi, sa vlastitom upravljačkom pločom (PCB),
-- **okretne kule** (servo) na kojoj se nalaze **elektromagnetski top, meta i ToF senzor koji skenira**, a koja se okreće nezavisno od šasije,
-- **ToF senzora** u dvije uloge: jedan na kuli za detekciju i praćenje mete (skeniranje ispred vozila), a drugi nisko na šasiji za detekciju prepreka,
+- **vozila** zasnovanog na JoyCar platformi (motori i JoyCar ploča sa drajverima motora), sa vlastitom upravljačkom pločom (PCB) koja JoyCar ploči zadaje komande kretanja,
+- **elektromagnetskog topa**, **mete** i **senzora udaljenosti za metu**, koji su zajedno fiksirani na vozilu u istom smjeru i okreću se zajedno sa vozilom,
+- **dva fiksna senzora udaljenosti** (ultrazvučni HC-SR04, a za metu eventualno IR modul): jedan na visini mete za detekciju suparničke mete, a drugi nisko na šasiji za detekciju prepreka,
 - **WiFi modula** za komunikaciju,
 - **PC/mobilne aplikacije** za pokretanje, zaustavljanje i prijem log poruka.
 Vozilo autonomno pozicionira sebe i gađa **pokretnu metu** koja se nalazi na suparničkom autonomnom vozilu istog tipa.
@@ -23,11 +23,9 @@ Vozilo autonomno pozicionira sebe i gađa **pokretnu metu** koja se nalazi na su
 ### 1.3 Definicije
 | Pojam | Značenje |
 |---|---|
-| ToF | Time-of-Flight, senzor za mjerenje udaljenosti |
+| Senzor udaljenosti | Senzor za mjerenje udaljenosti (ultrazvučni HC-SR04 ili IR modul; u zadatku se naziva ToF senzor) |
 | Coilgun | Elektromagnetski top, zavojnica koja ubrzava feromagnetni projektil |
-| Meta | Detekciona površina na kuli suparničkog vozila |
-| Kula (turret) | Okretna platforma na kojoj su top, meta i ToF skener, a koja se okreće nezavisno od šasije |
-| Skener | ToF senzor na kuli koji se okretanjem kule ponaša kao jednodimenzionalni lidar |
+| Meta | Detekciona površina na suparničkom vozilu, viša od prepreka na polju |
 | Log poruka | Tekstualna poruka koju vozilo šalje aplikaciji |
 | MCU | Mikrokontroler |
  
@@ -43,20 +41,19 @@ Vozilo autonomno pozicionira sebe i gađa **pokretnu metu** koja se nalazi na su
 | ID | Zahtjev |
 |---|---|
 | FR-01 | Vozilo se kreće autonomno nakon komande START i zaustavlja se na komandu STOP. |
-| FR-02 | Vozilo upravlja motorima JoyCar platforme (naprijed, nazad, skretanje, zaustavljanje). |
+| FR-02 | Ploča upravlja kretanjem vozila (naprijed, nazad, skretanje, zaustavljanje) slanjem komandi na logičkom nivou JoyCar ploči, koja sadrži drajvere motora (**TBD** interfejs). |
  
 ### 2.2 Detekcija prepreka i kontrola kolizije
 | ID | Zahtjev |
 |---|---|
-| FR-03 | Vozilo ima dva ToF senzora: **nisko postavljen, fiksan senzor na šasiji** za detekciju prepreka i **senzor na kuli** (skener) za detekciju mete. |
-| FR-04 | Kada nisko postavljeni ToF detektuje prepreku bližu od praga (**TBD** mm), vozilo se zaustavlja ili je zaobilazi. Ovo radi mašina stanja vozila i ne zavisi od rada kule. |
+| FR-03 | Vozilo ima dva fiksna senzora udaljenosti, svaki sa jednom namjenom: **nisko postavljen senzor** za detekciju prepreka i **senzor na visini mete** za detekciju mete. Meta je viša od prepreka, pa senzor za metu ne reaguje na prepreke. |
+| FR-04 | Kada nisko postavljeni senzor detektuje prepreku bližu od praga (**TBD** mm), vozilo se zaustavlja ili je zaobilazi. Izbjegavanje prepreke ima prioritet nad komandama kretanja koje dolaze iz traženja mete. |
  
 ### 2.3 Detekcija i praćenje mete
 | ID | Zahtjev |
 |---|---|
-| FR-05 | Kula skenira sektor od približno **120°** ispred vozila (**TBD**, korak i brzina skeniranja) i ToF skenerom detektuje pokretnu metu (suparničko vozilo), a nakon detekcije prati je užim sektorom. |
-| FR-06 | Kula okreće top prema meti tako da su top i skener poravnati sa metom, bez okretanja šasije. |
-| FR-12 | Kula se okreće servo motorom u opsegu od približno ±60° u odnosu na šasiju, nezavisno od kretanja vozila. Ploča upravlja položajem kule i zna njen trenutni ugao. |
+| FR-05 | Vozilo traži pokretnu metu (suparničko vozilo) okretanjem u mjestu ili kretanjem (**TBD**) i detektuje je senzorom udaljenosti za metu. |
+| FR-06 | Kada je meta detektovana, vozilo se okreće i pozicionira tako da je meta u liniji topa. Top i senzor za metu su fiksirani u istom smjeru, pa je poravnanje senzora ujedno i poravnanje topa. |
  
 ### 2.4 Elektromagnetski top
 | ID | Zahtjev |
@@ -74,20 +71,20 @@ Vozilo autonomno pozicionira sebe i gađa **pokretnu metu** koja se nalazi na su
 ### 2.6 Stanja sistema
 Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Komanda START pokreće obje, a STOP ih vraća u stanje IDLE.
  
-**Vozilo (šasija)**, koristi nisko postavljeni ToF:
+**Vozilo (šasija)**, koristi nisko postavljeni senzor udaljenosti:
  
 `IDLE → DRIVE ⇄ AVOID`
  
 - DRIVE: vozilo se kreće.
 - AVOID: prepreka je bliža od praga, pa se vozilo zaustavlja ili je zaobilazi, a zatim se vraća u DRIVE.
-**Kula (top)**, koristi ToF na kuli:
+**Meta i top**, koristi senzor udaljenosti za metu:
  
 `IDLE → SEARCH → TRACK → FIRE → SEARCH`
  
-- SEARCH: kula skenira sektor od 120° i traži metu.
-- TRACK: meta je pronađena, kula je prati užim sektorom i poravnava top. Ako se meta izgubi, vraća se u SEARCH.
-- FIRE: meta je poravnata i kondenzator napunjen, pa top ispaljuje projektil, a zatim se kula vraća u SEARCH.
-Kondenzator se puni u pozadini, bez posebnog stanja, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
+- SEARCH: vozilo traži metu (okreće se ili kreće).
+- TRACK: meta je pronađena, vozilo se okreće dok nije poravnata sa topom. Ako se meta izgubi, vraća se u SEARCH.
+- FIRE: meta je poravnata i kondenzator napunjen, pa top ispaljuje projektil, a zatim se vraća u SEARCH.
+Obje mašine upravljaju istim motorima. Stanje AVOID ima prioritet: dok je aktivno, motorima upravlja izbjegavanje prepreke, a komande iz mašine mete se ignorišu. Kondenzator se puni u pozadini, bez posebnog stanja, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
  
 ---
  
@@ -96,7 +93,7 @@ Kondenzator se puni u pozadini, bez posebnog stanja, a minimalni razmak između 
 ### 3.1 Performanse
 | ID | Zahtjev |
 |---|---|
-| NFR-01 | **Odziv:** reakcija na prepreku u roku od **TBD** ms, izvršenje STOP komande u roku od **TBD** ms, a jedno skeniranje sektora od 120° traje najviše **TBD** s. |
+| NFR-01 | **Odziv:** reakcija na prepreku u roku od **TBD** ms, izvršenje STOP komande u roku od **TBD** ms, a vrijeme od detekcije mete do poravnanja i ispaljivanja je najviše **TBD** s. |
 | NFR-02 | **Tačnost:** efektivni domet i procenat pogodaka određuju se mjerenjem (**TBD**). |
  
 ### 3.2 Sigurnost
@@ -113,12 +110,12 @@ Kondenzator se puni u pozadini, bez posebnog stanja, a minimalni razmak između 
 ### 3.4 Hardverska ograničenja
 | ID | Zahtjev |
 |---|---|
-| NFR-06 | **Hardver:** ploča se uklapa u JoyCar platformu (dimenzije, napon baterije, konektori), dvoslojna je i izrađena u KiCadu. Napajanje logike je odvojeno od motora, servoa i topa. Oba ToF senzora dijele I2C magistralu, uz različite adrese (npr. preko XSHUT pina). Kabl prema kuli je fleksibilan i podnosi zakretanje bez kliznog prstena. |
+| NFR-06 | **Hardver:** ploča se uklapa u JoyCar platformu (dimenzije, konektori), dvoslojna je i izrađena u KiCadu. Napajanje je iz 4 × 1.5 V AA baterija (oko 4–6.4 V), pa ploča ima regulator za 3.3 V logiku (i 5 V za ultrazvučne senzore), a napajanje topa je odvojeno. Komunikacija sa JoyCar pločom i nivoi signala (3.3 V / 5 V) usklađuju se prema njenoj dokumentaciji (**TBD**). |
  
 ### 3.5 Softverska ograničenja i održivost
 | ID | Zahtjev |
 |---|---|
-| NFR-07 | **Firmver:** modularan (WiFi, ToF, motori, top, mašina stanja), dokumentovan Doxygen komentarima. |
+| NFR-07 | **Firmver:** modularan (WiFi, senzori udaljenosti, motori, top, mašina stanja), dokumentovan Doxygen komentarima. |
 | NFR-08 | **Aplikacija:** radi na standardnom PC-u (**TBD**) i prikazuje samo START, STOP i prozor sa logovima. |
 | NFR-09 | **Održivost:** projekat je u Git repozitoriju, a podešavanja (WiFi, IP, pragovi) u jednoj konfiguracionoj datoteci. |
  
@@ -156,7 +153,7 @@ flowchart LR
         UC3(Pregledaj log poruke)
         UC4(Autonomno se kreći)
         UC5(Izbjegni koliziju)
-        UC6(Skeniraj, detektuj i prati metu - kula)
+        UC6(Traži i prati metu)
         UC7(Napuni top)
         UC8(Ispali projektil)
     end
@@ -175,26 +172,13 @@ flowchart LR
     UC8 -. uključuje .-> UC6
 ```
  
----
- 
-## 6. Otvorena pitanja za profesora
- 
-1. Koji mikrokontroler i WiFi modul su dozvoljeni?
-2. Šta tačno daje JoyCar platforma (motori, enkoderi, baterija, mjere)?
-3. Šta je meta fizički (pločica koja detektuje pogodak, ili samo površina), njena veličina, materijal i visina, te vrsta projektila?
-4. Ograničenje napona topa i budžeta?
-5. Smije li se koristiti drugi senzor osim ToF-a?
-6. Kakvo je takmičarsko polje (dimenzije, granice, zidovi)?
-7. Šta se predaje i kako se ocjenjuje?
-8. Smije li se za okretanje kule koristiti servo motor (ili je obavezan korak-motor)?
----
  
 ## 7. Praćenje (traceability)
  
 | Funkcionalnost iz zadatka | Zahtjevi |
 |---|---|
 | Autonomno vozilo na JoyCar platformi | FR-01, FR-02 |
-| Pozicioniranje i gađanje pokretne mete | FR-05, FR-06, FR-08, FR-12 |
-| Elektromagnetski top (na okretnoj kuli) | FR-07, FR-08, FR-12 |
-| Upravljanje vozilom, kontrola kolizije, ToF | FR-02, FR-03, FR-04 |
+| Pozicioniranje i gađanje pokretne mete | FR-05, FR-06, FR-08 |
+| Elektromagnetski top | FR-07, FR-08 |
+| Upravljanje vozilom, kontrola kolizije, senzori udaljenosti | FR-02, FR-03, FR-04 |
 | WiFi: START/STOP i log poruke | FR-09, FR-10, FR-11 |
