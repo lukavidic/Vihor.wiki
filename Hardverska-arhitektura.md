@@ -4,7 +4,7 @@
 **Verzija:** 0.5 (nacrt)
 **Svrha:** Opis hardverskih blokova ploče, njihovih veza, napajanja i konektora. Tačne pinove, I2C adrese i protokol definiše dokument `hwsw-interface.md`, pa se ovdje ne ponavljaju.
  
-**Šema:** KiCad 10, folder `hardware/Vihor` (opis u odjeljku 10).
+**Šema:** KiCad 10, folder `hardware/Vihor` (opis u odjeljku 9).
  
 Vrijednosti označene sa **TBD** treba potvrditi mjerenjem ili datasheetom.
  
@@ -185,9 +185,7 @@ Top još nije dostupan, pa se unaprijed predviđa samo interfejs:
  
 ---
  
-
- 
-## 10. Električna šema (KiCad)
+## 9. Električna šema (KiCad)
  
 Šema je u folderu `hardware/Vihor`: jedan korijenski list i četiri lista.
  
