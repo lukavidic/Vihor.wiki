@@ -8,5 +8,7 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Vozilo na J
 - [[Hardverska arhitektura]]
 - [[Spisak komponenti]]
 - [[HW SW interfejs]]
+- [[Električna šema]]
+
 
 Izvorni fajlovi su u repozitoriju, u folderu `docs/`.
