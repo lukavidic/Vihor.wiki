@@ -1,7 +1,7 @@
 # Interfejs sistema (HW/SW)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.16 (nacrt)
+**Verzija:** 0.19 (nacrt)
 **Svrha:** Zajednički dogovor hardverskog i softverskog tima: napajanje, pinovi mikrokontrolera, konektori i komunikacioni protokol. Svaka promjena pinova ili protokola ide prvo kroz izmjenu ovog dokumenta, uz saglasnost oba tima.
  
 Vrijednosti označene sa **TBD** treba potvrditi (profesor, JoyCar dokumentacija, datasheet).
@@ -97,6 +97,41 @@ Povezivanje na PIC (konektor **J1**: 1 +3.3V, 2 GND, 3 IR_OUT, 4 IR_EN):
 - **EN** ide na digitalni izlaz **RB3**.
 - Snop je uzak, pa je modul pogodniji za određivanje smjera prema meti od ultrazvučnog senzora, a HC-SR04 ostaje za prepreke (JoyCar US zaglavlje, kontakti P8 i P12).
 - Pošto se za metu koristi IR modul, **drugi HC-SR04 nije potreban**.
+**Pinovi na pločici** (mikroBUS raspored): OUT je na mjestu pina AN, a EN na mjestu pina RST. Na istoj strani su još 3.3V i GND, a na drugoj strani 5V i GND. Ostali pinovi su nespojeni (NC).
+ 
+**Izmjereno** (napajanje 3.3 V, ravna svijetla površina ispred senzora, napon na OUT mjeren multimetrom):
+ 
+| Udaljenost | Napon na OUT |
+|---|---|
+| 3 cm | 2.0 V |
+| 5 cm | 1.8 V |
+| 10 cm | 1.63 V |
+| 20 cm | 0.95 V |
+| 30 cm | 0.70 V |
+| 50 cm | 0.48 V |
+| 85 cm | 0.33 V |
+| 100 cm | 0.24 V |
+| prazan prostor | ispod 0.2 V |
+ 
+- Senzor radi na 3.3 V. Najveći izmjereni napon je 2.0 V, pa izlaz ne prelazi 3.3 V.
+- Napon raste sve do 3 cm, pa bliska meta ne može izgledati kao daleka.
+- Na 1 m signal je blizu vrijednosti za prazan prostor. Pouzdano otkrivanje mete je do oko 80 cm, a praćenje do oko 50 cm.
+- Prag "meta postoji" i kalibraciona tabela određuju se sa stvarnom metom (**TBD**), jer tamna ili kosa površina daje manji napon.
+- **Pin EN:** nespojen stoji na oko 2.8 V i senzor tada radi. Kad se spusti na GND (preko 1 kΩ), izlaz OUT pada na 0 V. Senzor se dakle uključuje jedinicom na RB3, a isključuje nulom.
+### 3.2 Servo kule (SG90): izmjereno
+ 
+Ispitano sa EasyPIC pločom: signal od 3.3 V direktno sa pina mikrokontrolera, napajanje servoa sa pina +5V na JoyCar zaglavlju, period signala oko 20 ms.
+ 
+| Provjera | Rezultat |
+|---|---|
+| Reaguje li servo na signal od 3.3 V | Da |
+| Ukupan ugao za impulse od 0.5 do 2.5 ms | Oko 90° (procjena odoka) |
+| Sredina | Impuls od 1.5 ms |
+ 
+- PIC može upravljati servom direktno sa RB14, bez pretvarača nivoa.
+- Ukupan ugao od oko 90° znači da kula može pretražiti oko 45° lijevo i desno od sredine. To ograničava zahtjev FR-05 (ugao pretrage), ako se ne promijeni servo ili mehanika kule.
+- **Struja** (strujna kliješta, žica provučena 4 puta, bez opterećenja, napajanje 5 V): u mirovanju ispod rezolucije instrumenta, u pokretu oko 12 do 25 mA prosječno. Kliješta pokazuju prosjek i neprecizna su na malim strujama, pa vršna struja pri pokretanju i struja pod opterećenjem nisu izmjerene (**TBD**).
+- Rad na 6.4 V (zaglavlje Servo 1) nije ispitan (**TBD**).
 ---
  
 ## 4. Interfejs prema JoyCar ploči (motori)
@@ -146,6 +181,21 @@ Skretanje u vožnji: spoljašnji točak ide brzinom `v`, a unutrašnji brzinom `
 Napomena o nedoslijednosti u izvoru: komentar u primjeru koda kaže da su PWM0 i PWM1 lijevi motor, ali primjeri vožnje (npr. skretanje ulijevo smanjuje PWM3) i kompenzacija (`biasR` se primjenjuje na PWM0 i PWM1) odgovaraju gornjoj tabeli, gdje su PWM0 i PWM1 desni motor. Tabela uputstva ("Lijevo" pokreće samo jedan kanal) također se razlikuje od primjera koda. **Provjereno na vozilu** (test sa EasyPIC pločom, I2C na 100 kHz): 0x02 desni nazad, 0x03 desni naprijed, 0x04 lijevi nazad, 0x05 lijevi naprijed. Gornja tabela je tačna.
  
 Kompenzacija različite brzine motora u primjeru koda: vrijednost se množi faktorom `(100 − bias) / 100` (zasebno za desni i lijevi motor). Preuzeti u firmver kao dvije konstante.
+ 
+**Izmjereno na vozilu** (točkovi u zraku, svježe baterije, V_BAT oko 6.4 V, upravljano sa EasyPIC ploče):
+ 
+| Provjera | Rezultat |
+|---|---|
+| Najmanja vrijednost pri kojoj desni točak krene | 90 do 110 (dva mjerenja) |
+| Najmanja vrijednost pri kojoj lijevi točak krene | 80 do 90 (dva mjerenja) |
+| Oba motora naprijed, vrijednost 150 | Vrte se približno jednako (procjena odoka) |
+| Okret u mjestu, obje strane | Točkovi se vrte u suprotnim smjerovima |
+| Zaustavljanje sa svim kanalima na 0 | Točkovi stanu brže |
+| Zaustavljanje sa svim kanalima na 255 | Točkovi stanu sporije |
+ 
+- Vrijednosti ispod praga ne pokreću motor, pa je koristan opseg otprilike od 120 do 255. Najmanja brzina u vožnji treba biti iznad praga, a ne na njemu.
+- Lijevi motor krene prije desnog, pa za pravu vožnju treba kompenzacija (konstante iz gornjeg pasusa).
+- Na podu i sa slabijim baterijama prag će biti viši. Provjeriti na prototipu (**TBD**).
  
 ### 4.3 Šta još treba saznati
  
@@ -236,7 +286,7 @@ PIC je I2C master na modulu I2C1 (RB8 = SCL1, RB9 = SDA1). Magistrala je zajedni
 | JoyCar IO ekspander | 0x38 | Senzori JoyCar ploče (brzina, linija, prepreke), jedan bajt |
  
 Pull-up otpornici su na JoyCar ploči; mjesta R14 (SDA) i R16 (SCL) na našoj ploči ostaju neugrađena (DNP). Test tačke: TP4 (SDA) i TP5 (SCL).
-
+ 
 HC-SR04 ne koristi I2C.
  
 ---
@@ -261,6 +311,15 @@ HC-SR04 ne koristi I2C.
 | `AT+CIPSTART` (TCP prema računaru, port 8084) | Veza uspostavljena |
 | `AT+CIPSEND` (log poruka) | Poruka primljena na računaru |
 | Prijem komande `START` sa računara | Primljena na mikrokontroleru |
+ 
+**WiFi i motori zajedno** (isti sklop, uz I2C vezu prema JoyCar ploči, vozilo podignuto):
+ 
+| Korak | Rezultat |
+|---|---|
+| Vozilo šalje log `INFO SYS: spreman` | Primljen na računaru |
+| Računar šalje `START` | Motori krenu, vozilo šalje `STATE=DRIVE` |
+| Računar šalje `STOP` | Motori stanu, vozilo šalje `STATE=IDLE` |
+| Napon 3.3 V na JoyCar zaglavlju dok motori rade | Stabilan (mjereno multimetrom, bez zabilježene vrijednosti) |
  
 Ispitivanje na našoj ploči i sa PIC24FJ64GA702 ostaje za prototip.
  
