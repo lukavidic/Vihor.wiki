@@ -6,6 +6,7 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Vozilo na J
 
 - [[Specifikacija zahtjeva]]
 - [[Hardverska arhitektura]]
+- [[Softverska arhitektura]]
 - [[Spisak komponenti]]
 - [[HW SW interfejs]]
 - [[Električna šema]]
