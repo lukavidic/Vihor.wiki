@@ -2,8 +2,6 @@
 
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
 
-**Verzija:** 0.1
-
 ## 1. Uvod
 
 ### 1.1 Svrha dokumenta
