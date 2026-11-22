@@ -18,9 +18,9 @@ PDF se otvara bez KiCad-a. Klikom na blok na naslovnom listu prelazi se na odgov
 
 | Blok | Glavni dijelovi |
 |---|---|
-| MCU i napajanje | PIC24FJ64GA702 (IC1), ulaz napajanja sa JoyCar zaglavlja (J6), programski konektor (J3), debug konektor (J4), dugme START/STOP (SW1), statusna LED (D2), test tačke (TP1–TP6) |
-| Ivični konektor | Zlatni prsti za micro:bit utor JoyCar ploče (J5), zaštita ECHO (R13), neugrađena mjesta za I2C pull-up (R14, R16), djelitelj baterije (R12) i premosnicu 3V (R17) |
-| WiFi modul | ESP-01 (U1), pull-up otpornici za EN, RST, IO0 i IO2 (R1, R2, R6, R8), kondenzatori uz napajanje modula (C1, C2, C3) |
+| MCU i napajanje | PIC24FJ64GA702 (IC1), ulaz napajanja sa JoyCar zaglavlja (J6) sa kondenzatorom C7, programski konektor (J3), debug konektor (J4), dugme START/STOP (SW1), statusna LED (D2), test tačke (TP1–TP6) |
+| Ivični konektor | Zlatni prsti za micro:bit utor JoyCar ploče (J5), serijski otpornici na ECHO (R13) i TRIG (R18), neugrađena mjesta za I2C pull-up (R14, R16), djelitelj baterije (R12) i premosnicu 3V (R17) |
+| WiFi modul | ESP-01 (U1), pull-up otpornici za EN, RST, IO0 i IO2 (R1, R2, R6, R8), kondenzatori uz napajanje modula (C1 elektrolitski, C2, C3) |
 | Senzori i top | Konektor IR Distance Click (J1), konektor topa (J2), osigurač (F1) i kratkospojnik (JP1) na napajanju topa, pull-down na TOP_CHARGE i TOP_FIRE, djelitelj napona kondenzatora (R5, R7) sa zener diodom (D1) |
 
 ## Konektori
