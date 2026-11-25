@@ -69,23 +69,33 @@ Vozilo autonomno traži i gađa **pokretnu metu** na suparničkom vozilu istog t
 | FR-09 | Vozilo se povezuje na WiFi mrežu i uspostavlja vezu sa aplikacijom. |
 | FR-10 | Aplikacija ima komande **START** i **STOP**. |
 | FR-11 | Vozilo šalje log poruke (stanje, udaljenost, ispaljivanje, greške), a aplikacija ih prikazuje u realnom vremenu. |
+| FR-13 |  Vozilo kontinuirano prati nivo baterije. Kada nivo padne ispod 30%, vozilo šalje WARN log poruku i automatski smanjuje brzinu motora na 30% radi produženja rada. Kada nivo padne na kritični minimum (softverski prag 5% ili hardverski pad napona ispod 4.0V), aktivira se FAILSAFE (NFR-04), vozilo se zaustavlja, kula se vraća u IDLE, a top se razoružava. |
  
 ### 2.6 Stanja sistema
 Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Komanda START pokreće obje, a STOP ih vraća u stanje IDLE.
  
 **Vozilo (šasija)**, koristi senzor na šasiji i upravlja motorima:
  
-`IDLE → DRIVE ⇄ AVOID`
+`IDLE → NAV_CRUISE → NAV_SLOW ⇄ NAV_AVOID`
  
-- DRIVE: vozilo se kreće.
-- AVOID: prepreka je bliža od praga, pa se vozilo zaustavlja ili je zaobilazi, a zatim se vraća u DRIVE.
+- NAV_CRUISE: vozilo se kreće.
+- NAV_SLOW: detektovana je prepreka ili je nivo baterije ispod 30%, pa vozilo automatski usporava radi uštede energije.
+- NAV_AVOID: prepreka je bliža od praga koji govori da li vozilo treba da se kreće, pa se vozilo zaustavlja, okreće i na taj način zaobilazi prepreku čime se vraća u stanje NAV_CRUISE.
 **Meta i top**, koristi senzor na kuli i upravlja kulom i topom:
  
-`IDLE → SEARCH → TRACK → FIRE → SEARCH`
+`IDLE → SEARCH → TRACK → AIM → CHARGE → FIRE → COOLDOWN → SEARCH`
  
 - SEARCH: kula se okreće i traži metu.
 - TRACK: meta je pronađena, kula se okreće dok nije poravnata sa topom. Ako se meta izgubi, vraća se u SEARCH.
 - FIRE: meta je poravnata i kondenzator napunjen, pa top ispaljuje projektil, a zatim se vraća u SEARCH.
+
+`TRACK → SEARCH`, `AIM → SEARCH`
+- Ukoliko je meta izgubljena, prelazi se u stanje SEARCH.   
+
+`COOLDOWN → SEARCH`
+- Nakon hladjenja prelazi se u stanje SEARCH.
+
+Ukoliko se pritisne taster STOP, kod obe mašine stanja se prelazi u stanje IDLE bez obzira u kojem se stanju trenutno nalazi sistem.
 Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad mašina mete traži metu kretanjem vozila (FR-05), stanje AVOID ima prioritet nad tom komandom. Kondenzator se puni u pozadini, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
  
 ---
