@@ -125,7 +125,7 @@ Dijagram aktivnosti prikazuje dinamički tok izvršavanja firmvera na mikrokontr
 
 1. **Inicijalizacija i pokretanje:**
    * Sistem započinje u neaktivnom stanju (`NAV_IDLE` za navigaciju i `IDLE` za borbenu logiku);
-   * Prijemom komande `START` sa PC aplikacije putem WiFi konekcije (ESP8266 UART1 interfejs pri 115200 baud), pokreću se paralelne niti upravljanja za navigaciju i borbenu logiku;
+   * Prijemom komande `START` sa PC aplikacije putem WiFi konekcije (ESP8266 UART1 interfejs pri 9600 baud), pokreću se paralelne niti upravljanja za navigaciju i borbenu logiku;
 
 2. **Paralelni rad mašina stanja (Konkurentni tokovi):**
    * **Navigaciona mašina stanja (Šasija):** Vozilo prelazi u `NAV_CRUISE` (krstarenje). Senzor HC-SR04 na šasiji kontinuirano prati prepreke. Detekcijom prepreke na srednjoj distanci prelazi u `NAV_SLOW` (usporavanje), a pri kritičnoj blizini u `NAV_AVOID` (manevrisanje/izbjegavanje). Po izbjegavanju prepreke, vozilo se vraća u `NAV_CRUISE`;
