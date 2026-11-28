@@ -1,10 +1,8 @@
-# Hardverska arhitektura
- 
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.8 (nacrt)
+**Verzija:** 0.9 (nacrt)
 **Svrha:** Opis hardverskih blokova ploče, njihovih veza, napajanja i konektora. Tačne pinove, I2C adrese i protokol definiše dokument `hwsw-interface.md`, pa se ovdje ne ponavljaju.
  
-**Šema:** KiCad 10, folder `hardware/Vihor` (opis u odjeljku 9), PDF u [`docs/Vihor.pdf`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf).
+**Šema i PCB:** KiCad 10, folder `hardware/Vihor` (šema u odjeljku 9, ploča na stranici [PCB](PCB)), PDF šeme u [`docs/Vihor.pdf`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf).
  
 Vrijednosti označene sa **TBD** treba potvrditi mjerenjem ili datasheetom.
  
@@ -155,13 +153,8 @@ Pin za servo (RB14) je usklađen sa `software.md` i upisan u `hwsw-interface.md`
  
 Raspored zlatnih prstiju (J5) je sa micro:bita: jezičak 51.6 mm, dubina 7.62 mm, prsti 1.0 × 7.0 mm (mjere iz datasheeta utora, potvrđene papirnom probom; zazor oko 1 mm).
  
-PCB:
-- Dvoslojna ploča, KiCad 10, fabrikacija u Kini.
-- Ploča 1.6 mm, zlatni prsti sa ENIG površinom.
-- Jezičak za micro:bit utor ima mjere iz datasheeta utora (vidi J5 iznad). Ostale dimenzije ploče se prilagođavaju JoyCar platformi (**TBD**).
-- Pasivni dijelovi su u kućištu 0805 (lako se lemi ručno).
-- Neugrađena mjesta (DNP) za pull-up otpornike na SDA i SCL (R14, R16), djelitelj na VBAT_SENSE (R12) i premosnicu za 3V (R17), da se greške mogu popraviti bez nove ploče.
-- Test tačke: TP1 (VBAT), TP2 (UART_TX), TP3 (UART_RX), TP4 (SDA), TP5 (SCL) i TP6 (+3.3V).
+Opis štampane ploče (dimenzije, slojevi, raspored, sastavljanje i puštanje u rad) je na stranici [PCB](PCB).
+ 
 - Top, senzor za metu i servo su na kuli, pa kablovi do njih moraju biti savitljivi.
 ---
  
@@ -228,7 +221,7 @@ Za svaki blok je opisano šta radi, kako je riješen i zašto, te šta je još o
 - **Dugme SW1** je spojeno na BTN (RB5) i GND, sa pull-up otpornikom R15 (10k): nepritisnuto je „1“, pritisnuto „0“. Na ploči nema kola za debounce, pa se odskakivanje kontakata rješava u firmveru.
 - **Statusna LED D2** je na RA2, preko otpornika R9 (1k), koji ograničava struju na nekoliko mA.
 - **Debug konektor J4** (1 DEBUG_TX, 2 GND): PIC preko RB11 (UART2) šalje poruke na računar kroz USB-UART adapter. Tako se firmver može pratiti i bez WiFi-ja, npr. dok veza sa ESP-om još ne radi.
-- **Test tačke** TP1 (VBAT), TP2 (UART_TX), TP3 (UART_RX), TP4 (SDA), TP5 (SCL) i TP6 (+3.3V) služe za mjerenje na prototipu multimetrom, osciloskopom ili logičkim analizatorom.
+- **Test tačke** TP1 (VBAT), TP2 (UART_TX), TP3 (UART_RX), TP4 (SDA), TP5 (SCL), TP6 (+3.3V) i TP7 (GND) služe za mjerenje na prototipu multimetrom, osciloskopom ili logičkim analizatorom.
  
 **Otvoreno:** koliko struje daje JoyCar 3,3 V izlaz pod opterećenjem (**TBD**, mjerenje).
  
@@ -287,3 +280,9 @@ Za svaki blok je opisano šta radi, kako je riješen i zašto, te šta je još o
 Spisak svih dijelova sa vrijednostima i footprintima je u `components.md`, odjeljak 3.
  
 **Stanje:** footprinti su dodijeljeni svim dijelovima (ivični konektor J5: `vihor:MicroBit_EdgeFingers_9`). Privremen je footprint za D1 (zener dioda: napon i tačan model još nisu izabrani, pa je footprint SOD-123 privremen). ERC je ponovljen u PR #47 (22.11.2026): bez grešaka. Ranije upozorenje o četiri žice spojene u jednoj tački (kod C1) odnosi se samo na preglednost crteža; isključene su provjere SPICE modela (šema se ne simulira) i slaganja footprinta sa filterima simbola.
+ 
+---
+ 
+## 10. Štampana ploča (PCB)
+ 
+Opis ploče je na posebnoj stranici: [PCB](PCB).
