@@ -1,4 +1,3 @@
-
 Štampana ploča „Vihor“ je projektovana u **KiCad 10** i nalazi se u repou: [`hardware/Vihor/Vihor.kicad_pcb`](https://github.com/lukavidic/Vihor/blob/dev/hardware/Vihor/Vihor.kicad_pcb). Ploča ulazi u micro:bit utor JoyCar ploče umjesto micro:bita, a napajanje dobija sa zaglavlja JoyCar ploče.
  
 Ploča je projektovana u KiCadu 10 (`hardware/Vihor/Vihor.kicad_pcb`). Ulazi u micro:bit utor JoyCar ploče umjesto micro:bita, a napajanje dobija sa zaglavlja JoyCar ploče.
@@ -57,7 +56,7 @@ Gledano odozgo, sa jezičkom J5 dolje:
 | Dio ploče | Šta je tu |
 |---|---|
 | Gore lijevo | ESP-01 (U1) u utičnici 2 × 4, sa C2, C3 i pull-up otpornicima R1, R2, R6 i R8. Antena modula izlazi preko gornje ivice ploče. |
-| Gore u sredini | Programski konektor J3 i test tačke TP3, TP6 |
+| Gore u sredini | Programski konektor J3 i test tačke TP2, TP3, TP6 i TP7 (GND) |
 | Gore desno | Debug konektor J4, dugme SW1, LED D2, konektor napajanja J6 |
 | Sredina | PIC24FJ64GA702 (IC1) sa C4, C5 i C6 uz pinove napajanja i C1 (100 µF) |
 | Desno | Konektor topa J2, osigurač F1, kratkospojnik JP1, R3, R4, R5, R7 i D1 |
@@ -107,6 +106,7 @@ Oznaka pina 1 na natpisu ploče: **TBD** (#46).
 | TP4 | SDA | 3.3 V u mirovanju (pull-up na JoyCar ploči) |
 | TP5 | SCL | 3.3 V u mirovanju (pull-up na JoyCar ploči) |
 | TP6 | +3.3V | 3.3 V |
+| TP7 | GND | masa: tu se kači crna sonda (veća pločica sa rupom 1.0 mm) |
  
 ## Kratkospojnik JP1
  
@@ -138,13 +138,13 @@ Polaritet:
 ## Puštanje u rad
  
 **Prije prvog napajanja** (multimetrom, ploča nije u JoyCar-u):
-1. Nema kratkog spoja između +3.3V (TP6) i GND.
-2. Nema kratkog spoja između VBAT (TP1) i GND.
+1. Nema kratkog spoja između +3.3V (TP6) i GND (TP7).
+2. Nema kratkog spoja između VBAT (TP1) i GND (TP7).
 3. Nema kratkog spoja između +5V (J6, pin 2) i GND.
 **Prvo uključenje:**
 1. ESP-01 nije u utičnici, JP1 je skinut.
 2. Ploča u utoru JoyCar-a, kabl sa JoyCar zaglavlja na J6.
-3. Uključiti JoyCar i izmjeriti TP6 (3.3 V) i TP1 (napon baterije).
+3. Uključiti JoyCar i izmjeriti TP6 (3.3 V) i TP1 (napon baterije) prema TP7 (GND).
 **Programiranje:**
 - PICkit 3 na J3. Pin 1 (MCLR) je označen strelicom na PICkit-u; raspored J3 odgovara PICkit-u 3 (pinovi 1–5).
 - Ploča se napaja sa JoyCar-a, ne iz programatora (u MPLAB IPE isključiti napajanje iz alata).
