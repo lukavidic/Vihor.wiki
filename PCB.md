@@ -20,7 +20,7 @@ Ploča je projektovana u KiCadu 10 (`hardware/Vihor/Vihor.kicad_pcb`). Ulazi u m
  
 ![Ploča odozdo](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pcb-dolje.jpg)
  
-![3D prikaz ukoso](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pcb-strana.jpg)
+![3D prikaz : ukoso](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pcb-strana.jpg)
  
 ## Slojevi
  
@@ -167,9 +167,11 @@ Test programi u `firmware/tests/` su pisani za razvojnu ploču (dsPIC33), pa ih 
  
 | Stavka | Vrijednost |
 |---|---|
-| Gerber i drill fajlovi | **TBD** (#42) |
-| BOM i pozicije dijelova | **TBD** (#32, #42) |
-| Postavke narudžbe | 2 sloja, 1.6 mm, ENIG, zelena maska, bijeli natpisi |
+| Gerber i drill fajlovi | [`hardware/fab/`](https://github.com/lukavidic/Vihor/blob/dev/hardware/fab/README.md) (`vihor-gerber-v1.0.zip`) |
+| BOM | [`hardware/bom/README.md`](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md) (Mouser, procjena oko 14 € + dostava) |
+| Pozicije dijelova | nisu potrebne, ploča se lemi ručno |
+| Postavke narudžbe | 2 sloja, 1.6 mm, ENIG, zelena maska, bijeli natpisi, bez broja narudžbe; detaljno u [`hardware/fab/README.md`](https://github.com/lukavidic/Vihor/blob/dev/hardware/fab/README.md) |
+| Cijena ploča | oko 33 USD za 5 ploča sa dostavom (JLCPCB, 30.11.2026) |
  
 ## Povezane stranice
  
@@ -177,6 +179,7 @@ Test programi u `firmware/tests/` su pisani za razvojnu ploču (dsPIC33), pa ih 
 - [Hardverska arhitektura](Hardverska-arhitektura): blokovi, napajanje i DNP dijelovi
 - [Spisak komponenti](Spisak-komponenti): svi dijelovi sa vrijednostima i footprintima
 - [HW SW interfejs](HW-SW-interfejs): pinovi mikrokontrolera, JoyCar kontakti i priprema ESP-01
+- [Release v0.2-pcb](https://github.com/lukavidic/Vihor/releases/tag/v0.2-pcb): Gerber ZIP, PDF šeme i BOM za narudžbu
 ## Ažuriranje
  
 Izvor ove stranice je odjeljak 10 dokumenta `docs/architecture/hardware.md`. Nakon izmjene ploče ažurirati taj odjeljak, slike u `docs/images/` (`pcb-gore.jpg`, `pcb-dolje.jpg`, `pcb-strana.jpg`) i ovu stranicu.
