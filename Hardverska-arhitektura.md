@@ -1,8 +1,86 @@
-**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.9 (nacrt)
+<html><body>
+<!--StartFragment--><html><head></head><body><p><strong>Projekat:</strong> Autonomna mobilna platforma sa integrisanim elektromagnetskim topom<br>
+<strong>Verzija:</strong> 0.12 (nacrt)<br>
+<strong>Svrha:</strong> Opis hardverskih blokova ploče, njihovih veza, napajanja i konektora. Tačne pinove, I2C adrese i protokol definiše dokument <code>hwsw-interface.md</code>, pa se ovdje ne ponavljaju.</p>
+<p><strong>Šema i PCB:</strong> KiCad 10, folder <code>hardware/Vihor</code> (šema u odjeljku 9, ploča na stranici <a>PCB</a>), PDF šeme u <a href="https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf"><code>docs/Vihor.pdf</code></a>.</p>
+<p>Vrijednosti označene sa <strong>TBD</strong> treba potvrditi mjerenjem ili datasheetom.</p>
+<hr>
+<h2>1. Pregled</h2>
+<p>Naša ploča (PCB) <strong>zamjenjuje micro:bit</strong> na JoyCar platformi: ubacuje se u ivični utor JoyCar ploče. JoyCar ploča već ima drajvere motora, senzore i vezu sa baterijama. Naša ploča ima mikrokontroler, WiFi modul, priključke za senzore, servo motor kule i interfejs za elektromagnetski top.</p>
+<p>Osnovna pravila:</p>
+<ul>
+<li>Cijeli sistem radi sa <strong>jednog izvora</strong>, 4 × AA baterije na JoyCar ploči.</li>
+<li>Ploča <strong>nema vlastite regulatore</strong>: napone 3v3, 5V i V_BAT uzima sa zaglavlja JoyCar ploče.</li>
+<li>Motorima se upravlja komandama preko <strong>I2C</strong> (PIC je master).</li>
+<li>Top, senzor za metu i servo su na <strong>okretnoj kuli</strong>, a senzor za prepreke je fiksiran na šasiji.</li>
+</ul>
+<hr>
+<h2>2. Blok dijagram</h2>
+<pre><code class="language-mermaid">flowchart TB
+    APP["PC aplikacija"]
+    ESP["ESP-01 (ESP8266)"]
+    MCU["PIC24FJ64GA702"]
+    CONN["Konektor topa J2"]
+    DBG["Debug konektor J4"]
+ 
+    subgraph JC["JoyCar ploča (4 × AA, napajanje svega)"]
+        USH["US zaglavlje&lt;br/&gt;P8 TRIG, P12 ECHO"]
+        HCSR["HC-SR04&lt;br/&gt;(senzor za prepreke)"]
+        PWM["PWM kontroler 0x70&lt;br/&gt;+ drajveri"]
+        IOX["IO ekspander 0x38"]
+        MOT["Motori"]
+        SRV["Izlaz za servo&lt;br/&gt;(P1)"]
+    end
+ 
+    subgraph KULA["Okretna kula"]
+        SERVO["Servo motor kule"]
+        IR["IR Distance Click&lt;br/&gt;(senzor za metu)"]
+        TOP["Elektromagnetski top&lt;br/&gt;(još nije dostupan)"]
+    end
+ 
+    APP &lt;-.-&gt;|"WiFi, TCP"| ESP
+    ESP &lt;--&gt;|"UART 9600"| MCU
+    MCU --&gt;|"ESP_RST"| ESP
+    MCU --&gt;|"DEBUG_TX"| DBG
+    MCU &lt;--&gt;|"I2C"| PWM
+    MCU &lt;--&gt;|"I2C"| IOX
+    PWM --&gt; MOT
+    MCU &lt;--&gt;|"TRIG / ECHO"| USH
+    USH --- HCSR
+    MCU --&gt;|"PWM"| SRV
+    SRV --&gt; SERVO
+    IR --&gt;|"OUT analogno"| MCU
+    MCU --&gt;|"EN"| IR
+    MCU --&gt;|"CHARGE, FIRE"| CONN
+    CONN --&gt;|"CAP_V (djelitelj na ploči)"| MCU
+    CONN --- TOP
+</code></pre>
+<hr>
+<h2>3. Komponente</h2>
+
+Blok | Komponenta | Napon | Interfejs | Namjena
+-- | -- | -- | -- | --
+Mikrokontroler | PIC24FJ64GA702 (SOIC-28) | 3.3 V | I2C, UART, ADC, GPIO | Upravljanje, mašine stanja
+WiFi | ESP8266 (ESP-01) | 3.3 V | UART, AT komande | Veza sa aplikacijom
+Senzor za prepreke | HC-SR04 | 5 V | TRIG (linija u mirovanju na oko 5 V), ECHO (na P12 oko 3.3 V, preko čipa W1 na JoyCar ploči) | Detekcija prepreka, na šasiji
+Senzor za metu | IR Distance Click (Sharp GP2Y0A60SZ0F) | 3.3 V | analogni OUT, EN | Detekcija mete, na kuli. Po datasheetu 10–150 cm, izmjereno pouzdano do oko 80 cm
+Kula | Servo motor SG90 | oko 6.4 V sa zaglavlja Servo 1 (granica napona SG90 TBD) | PWM 50 Hz | Okretanje kule, izmjereni opseg oko 90°
+Motori i drajveri | JoyCar ploča | V_BAT | I2C, 0x70 | Kretanje
+Izvor | 4 × AA baterije | oko 4–6.4 V | zaglavlje | Napajanje svega
+Top | Elektromagnetski top | TBD | CHARGE, FIRE, VCAP_SENSE | Gađanje, na kuli (još nije dostupan)
+
+
+<p>Spisak svih dijelova sa vrijednostima i footprintima je u <code>components.md</code>, odjeljak 3.</p>
+<p><strong>Stanje:</strong> footprinti su dodijeljeni svim dijelovima (ivični konektor J5: <code>vihor:MicroBit_EdgeFingers_9</code>). Privremen je footprint za D1 (zener dioda: napon i tačan model još nisu izabrani, pa je footprint SOD-123 privremen). ERC je ponovljen u PR #47 (22.11.2026): bez grešaka. Ranije upozorenje o četiri žice spojene u jednoj tački (kod C1) odnosi se samo na preglednost crteža; isključene su provjere SPICE modela (šema se ne simulira) i slaganja footprinta sa filterima simbola.</p>
+<hr>
+<h2>10. Štampana ploča (PCB)</h2>
+<p>Opis ploče je na posebnoj stranici: <a>PCB</a>.</p></body></html><!--EndFragment-->
+</body>
+</html>**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
+**Verzija:** 0.12 (nacrt)
 **Svrha:** Opis hardverskih blokova ploče, njihovih veza, napajanja i konektora. Tačne pinove, I2C adrese i protokol definiše dokument `hwsw-interface.md`, pa se ovdje ne ponavljaju.
  
-**Šema i PCB:** KiCad 10, folder `hardware/Vihor` (šema u odjeljku 9, ploča na stranici [PCB](PCB)), PDF šeme u [`docs/Vihor.pdf`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf).
+**Šema i PCB:** KiCad 10, folder `hardware/Vihor` (šema u odjeljku 9, ploča na stranici [PCB](PCB)), PDF šeme u [`[docs/Vihor.pdf](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf)`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf).
  
 Vrijednosti označene sa **TBD** treba potvrditi mjerenjem ili datasheetom.
  
@@ -185,7 +263,7 @@ Top još nije dostupan, pa se unaprijed predviđa samo interfejs:
  
 ## 9. Električna šema (KiCad)
  
-Šema je u folderu `hardware/Vihor`, a PDF svih listova je u [`docs/Vihor.pdf`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf) (*File → Plot*, ponoviti nakon svake izmjene šeme).
+Šema je u folderu `hardware/Vihor`, a PDF svih listova je u [`[docs/Vihor.pdf](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf)`](https://github.com/lukavidic/Vihor/blob/dev/docs/Vihor.pdf) (*File → Plot*, ponoviti nakon svake izmjene šeme).
  
 ### 9.1 Organizacija šeme
  
@@ -237,9 +315,10 @@ Za svaki blok je opisano šta radi, kako je riješen i zašto, te šta je još o
 - **R14 i R16 (DNP)** su mjesta za I2C pull-up otpornike na SDA i SCL. JoyCar ploča ih već ima (izmjereno), pa se ne ugrađuju.
 - **R17 (0 Ω, DNP)** je premosnica između kontakta 3V u utoru (EDGE_3V) i +3.3V naše ploče. Nije provjereno da li JoyCar kroz taj kontakt daje napon ili ga očekuje od micro:bita. Dok se to ne provjeri, kontakt ostaje odvojen, da dva izvora od 3,3 V ne bi radila paralelno.
  
+Prsti su na gornjoj strani ploče (F.Cu), a kontakti u JoyCar utoru su samo s gornje strane (provjereno papirnom probom u #46, vidi stranicu [PCB](PCB)).
+
 **Otvoreno:**
-- smjer napajanja na kontaktu 3V (odluka o R17);
-- sa koje strane ploče su prsti (**TBD**).
+- smjer napajanja na kontaktu 3V (odluka o R17).
  
 #### WiFi modul
  
