@@ -1,5 +1,28 @@
-**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.10 (nacrt)
+<html><body>
+<!--StartFragment--><html><head></head><body><p><strong>Projekat:</strong> Autonomna mobilna platforma sa integrisanim elektromagnetskim topom<br>
+<strong>Verzija:</strong> 0.11 (nacrt)<br>
+<strong>Svrha:</strong> Pregled svih komponenti sistema sa slikom, namjenom i osnovnim podacima. Detalji o pinovima su u <code>hwsw-interface.md</code>, a o napajanju i blokovima u <code>hardware.md</code>.</p>
+<p><strong>Slike:</strong> fotografije se stavljaju u folder <code>docs/images/</code> pod nazivom iz oznake slike uz komponentu. Dok slika ne postoji, prikazuje se prazan okvir.</p>
+<p>Vrijednosti označene sa <strong>TBD</strong> treba potvrditi.</p>
+<hr>
+<h2>1. Glavne komponente</h2>
+<h3>1.1 Mikrokontroler: PIC24FJ64GA702</h3>
+<p><a href="https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg">PIC24FJ64GA702</a></p>
+
+Svojstvo | Vrijednost
+-- | --
+Namjena | Upravljanje cijelim sistemom, mašine stanja
+Kućište | SOIC-28
+Napon | 3.3 V
+Interfejsi | I2C, UART, ADC, GPIO
+Status | Potvrđeno
+Dokumentacija | Datasheet (porodica PIC24FJ256GA705)
+
+
+<p>Spisak za narudžbu (BOM) je u <a href="https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md"><code>hardware/bom/README.md</code></a>.</p></body></html><!--EndFragment-->
+</body>
+</html>**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
+**Verzija:** 0.11 (nacrt)
 **Svrha:** Pregled svih komponenti sistema sa slikom, namjenom i osnovnim podacima. Detalji o pinovima su u `hwsw-interface.md`, a o napajanju i blokovima u `hardware.md`.
  
 **Slike:** fotografije se stavljaju u folder `docs/images/` pod nazivom iz oznake slike uz komponentu. Dok slika ne postoji, prikazuje se prazan okvir.
@@ -10,7 +33,7 @@ Vrijednosti označene sa **TBD** treba potvrditi.
  
 ## 1. Glavne komponente
  
-### 1.1 Mikrokontroler: PIC24FJ64GA702
+### 1.1 Mikrokontroler: [PIC24FJ64GA702](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg)
  
 ![PIC24FJ64GA702](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg)
  
@@ -21,9 +44,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Napon | 3.3 V |
 | Interfejsi | I2C, UART, ADC, GPIO |
 | Status | Potvrđeno |
-| Dokumentacija | [Datasheet (porodica PIC24FJ256GA705)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf) |
+| Dokumentacija | [[Datasheet (porodica PIC24FJ256GA705)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf) |
  
-### 1.2 WiFi modul: ESP-01 (ESP8266)
+### 1.2 WiFi modul: [ESP-01](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/esp-01.jpg) (ESP8266)
  
 ![ESP-01](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/esp-01.jpg)
  
@@ -35,9 +58,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Priprema | Programira se **prije ugradnje** (upis AT firmvera 1.7.4 i brzine 9600 baud), jer na ploči nema konektora za programiranje ESP-a (`hwsw-interface.md`, 7.0) |
 | Napomena | Veća struja pri slanju, procjena do oko 300 mA vršno (izmjeriti, **TBD**) |
 | Status | Potvrđeno |
-| Dokumentacija | [Datasheet](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html) |
+| Dokumentacija | [[Datasheet](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html)](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html) |
  
-### 1.3 Senzor za prepreke: HC-SR04
+### 1.3 Senzor za prepreke: [HC-SR04](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/hc-sr04.jpg)
  
 ![HC-SR04](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/hc-sr04.jpg)
  
@@ -48,9 +71,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Interfejs | TRIG (ulaz), ECHO (izlaz). Na našoj ploči TRIG ide preko R18, a ECHO preko R13. TRIG linija je u mirovanju na oko 5 V; ECHO stiže na P12 preko čipa W1 na JoyCar ploči, na oko 3.3 V |
 | Priključak | JoyCar US zaglavlje (P8 TRIG, P12 ECHO) |
 | Status | Potvrđeno |
-| Dokumentacija | [Datasheet](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf) |
+| Dokumentacija | [[Datasheet](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf)](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf) |
  
-### 1.4 Senzor za metu: IR Distance Click
+### 1.4 Senzor za metu: [IR Distance Click](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/ir-distance-click.jpg)
  
 ![IR Distance Click](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/ir-distance-click.jpg)
  
@@ -62,11 +85,11 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Napon | 3.3 V (jumperi PWR SEL na 3V3) |
 | Interfejs | Analogni izlaz OUT, pin EN |
 | Status | Potvrđeno |
-| Dokumentacija | [Datasheet](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf) |
+| Dokumentacija | [[Datasheet](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf)](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf) |
  
 ### 1.5 Okretna kula (servo motor SG90)
  
-![Servo kule](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)
+![[Servo kule](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)
  
 | Svojstvo | Vrijednost |
 |---|---|
@@ -87,7 +110,7 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Zaglavlje | 3v3, 5V, V_BAT, V_LED, GND, EOUT7 |
 | Namjena | Pogon i izvor napajanja za cijeli sistem |
  
-### 1.7 Baterije: 4 × AA
+### 1.7 [Baterije](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/baterija-aa.jpg): 4 × AA
  
 ![Baterije](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/baterija-aa.jpg)
  
@@ -229,3 +252,5 @@ Alat koji nije dio ploče: programator **PICkit 3**, spaja se na J3 (isti raspor
 | Zujalica (JoyCar P16) | | Digitalni izlaz | RB15 |
 | Debug konektor (J4) | 3.3 V | UART TX | RB11 |
 | PICkit 3 (J3) | Ploča napajana sa JoyCar ploče | ICSP | MCLR, RB0, RB1 |
+
+Spisak za narudžbu (BOM) je u [`[hardware/bom/README.md](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md)`](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md).
