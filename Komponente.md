@@ -87,4 +87,4 @@ Datum testa: TBD · Ploča: EasyPIC Fusion v7 · Izvršio: TBD
 
 ## Predložak stranice za komponentu
 
-Stranica svake komponente prati [Predložak komponente](Predlozak-komponente).
+Stranica svake komponente prati [Šablon komponente](Šablon-komponente).
