@@ -1,202 +1,176 @@
-# Specifikacija zahtjeva (Requirements specification)
- 
+
+# Softverska arhitektura
+
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.13 (nacrt)
-**Napomena:** Vrijednosti označene sa **TBD** treba potvrditi sa profesorom ili mjerenjem.
- 
----
- 
+
+**Verzija:** 0.3
+
 ## 1. Uvod
- 
+
 ### 1.1 Svrha dokumenta
-Dokument opisuje šta autonomno vozilo na JoyCar platformi mora da radi i koja ograničenja ima. Služi kao polazna tačka za projektovanje hardvera, firmvera i aplikacije.
- 
-### 1.2 Opis sistema
-Sistem se sastoji od:
-- **vozila** na JoyCar platformi (motori i JoyCar ploča sa drajverima motora) i naše upravljačke ploče (PCB) koja JoyCar ploči zadaje komande kretanja,
-- **okretne kule (turret)** sa servo motorom SG90, na kojoj su **elektromagnetski top**, **meta** i **senzor udaljenosti za metu**,
-- **senzora udaljenosti za prepreke** (ultrazvučni HC-SR04), fiksiranog nisko na šasiji,
-- **WiFi modula** za komunikaciju,
-- **PC aplikacije** za pokretanje, zaustavljanje i prijem log poruka.
-Vozilo autonomno traži i gađa **pokretnu metu** na suparničkom vozilu istog tipa.
- 
-### 1.3 Definicije
-| Pojam | Značenje |
-|---|---|
-| Senzor udaljenosti | Senzor za mjerenje udaljenosti (HC-SR04 ili IR modul; u zadatku se naziva ToF senzor) |
-| Kula (turret) | Okretni dio na vozilu sa topom, metom i senzorom za metu |
-| Coilgun | Elektromagnetski top |
-| Meta | Površina na suparničkom vozilu koja se gađa, viša od prepreka na polju |
-| Log poruka | Tekstualna poruka koju vozilo šalje aplikaciji |
-| MCU | Mikrokontroler |
- 
-### 1.4 Učesnici
-- **Operater:** pokreće i zaustavlja vozilo i prati logove.
-- **Vozilo:** autonomno izvršava zadatak.
-- **Suparničko vozilo:** pokretna meta i prepreka.
----
- 
-## 2. Funkcionalni zahtjevi
- 
-### 2.1 Upravljanje vozilom i kretanje
-| ID | Zahtjev |
-|---|---|
-| FR-01 | Vozilo se kreće autonomno nakon komande START i zaustavlja se na komandu STOP. |
-| FR-02 | Ploča upravlja kretanjem (naprijed, nazad, skretanje, zaustavljanje) slanjem komandi JoyCar ploči, koja sadrži drajvere motora. |
- 
-### 2.2 Detekcija prepreka i kontrola kolizije
-| ID | Zahtjev |
-|---|---|
-| FR-03 | Vozilo ima dva senzora udaljenosti: **nisko postavljen na šasiji** za prepreke i **na kuli** za metu. Meta je viša od prepreka, pa senzor na kuli ne reaguje na prepreke. |
-| FR-04 | Kada senzor na šasiji detektuje prepreku bližu od praga (**TBD** mm), vozilo se zaustavlja ili je zaobilazi. Izbjegavanje prepreke ima prioritet nad drugim komandama kretanja. |
- 
-### 2.3 Detekcija i praćenje mete
-| ID | Zahtjev |
-|---|---|
-| FR-05 | Vozilo traži metu okretanjem kule i detektuje je senzorom na kuli. Ako meta nije u opsegu okretanja kule, vozilo se kreće dok je senzor ne otkrije. |
-| FR-06 | Kada je meta detektovana, kula se okreće dok meta nije u liniji topa. Top i senzor su na kuli u istom smjeru, pa je poravnanje senzora ujedno i poravnanje topa. |
-| FR-12 | Kulu okreće servo motor SG90, a ploča zadaje željeni ugao. Izmjereni opseg servo motora je oko 90°, odnosno oko 45° lijevo i desno od sredine (`hwsw-interface.md`, 3.2). Van tog opsega meta se traži i kretanjem vozila (FR-05). |
- 
-### 2.4 Elektromagnetski top
-| ID | Zahtjev |
-|---|---|
-| FR-07 | Ploča puni kondenzator topa do radnog napona od oko **40 V** i mjeri njegov napon (kit HU-064A puni najviše ~51 V, izmjereno 1.12.2026). |
-| FR-08 | Top ispaljuje projektil kada je meta poravnata i kondenzator napunjen, uz minimalni razmak između ispaljivanja od oko **40 s** (vrijeme punjenja do radnog napona). |
- 
-### 2.5 Komunikacija i aplikacija
-| ID | Zahtjev |
-|---|---|
-| FR-09 | Vozilo se povezuje na WiFi mrežu i uspostavlja vezu sa aplikacijom. |
-| FR-10 | Aplikacija ima komande **START** i **STOP**. |
-| FR-11 | Vozilo šalje log poruke (stanje, udaljenost, ispaljivanje, greške), a aplikacija ih prikazuje u realnom vremenu. |
-| FR-13 |  Vozilo kontinuirano prati nivo baterije. Kada nivo padne ispod 30%, vozilo šalje WARN log poruku i ograničava PWM signal motora na najviše 50%. Kada nivo padne na 5% ili niže, ili napon baterije padne ispod 4.0 V, vozilo šalje ERROR log poruku i aktivira FAILSAFE: motori se zaustavljaju, top se razoružava, a obje mašine stanja prelaze u IDLE. |
- 
-### 2.6 Stanja sistema
-Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Komanda START pokreće obje, a STOP ih vraća u stanje IDLE.
- 
-**Vozilo (šasija)**, koristi senzor na šasiji i upravlja motorima:
- 
-`IDLE → NAV_CRUISE → NAV_SLOW ⇄ NAV_AVOID`
- 
-- NAV_CRUISE: vozilo se kreće.
-- NAV_SLOW: detektovana je prepreka ili je nivo baterije ispod 30%, pa vozilo automatski usporava radi uštede energije.
-- NAV_AVOID: prepreka je bliža od praga koji govori da li vozilo treba da se kreće, pa se vozilo zaustavlja, okreće i na taj način zaobilazi prepreku čime se vraća u stanje NAV_CRUISE.
-**Meta i top**, koristi senzor na kuli i upravlja kulom i topom:
- 
-`IDLE → SEARCH → TRACK → AIM → FIRE → COOLDOWN → SEARCH`
- 
-- SEARCH: kula se okreće i traži metu.
-- TRACK: meta je pronađena, vozilo staje, kula prati metu i počinje punjenje kondenzatora. Ako se meta izgubi, vraća se u SEARCH.
-- AIM: meta je u liniji topa, kula fino poravnava, a punjenje se nastavlja. Ako meta izađe iz linije topa, ali je i dalje vidljiva, vraća se u TRACK.
-- FIRE: meta je zaključana, kondenzator napunjen i protekao je minimalni razmak između ispaljivanja (FR-08), pa top ispaljuje projektil i prelazi u COOLDOWN.
 
-`AIM → TRACK`
-- Ukoliko meta izađe iz linije topa, ali je i dalje vidljiva, vraća se u stanje TRACK.
+Ovaj dokument definiše softversku arhitekturu sistema, uključujući strukturu firmvera, mašine stanja, komunikacioni protokol i arhitekturu aplikacije. Firmver je modularan i sastoji se od nezavisnih modula koji komuniciraju preko jasno definisanih interfejsa.
 
-`TRACK → SEARCH`, `AIM → SEARCH`
-- Ukoliko je meta izgubljena, prelazi se u stanje SEARCH.   
+### 1.2 Ciljevi arhitekture
 
-`COOLDOWN → SEARCH`
-- Nakon hladjenja prelazi se u stanje SEARCH.
+- Modularnost:  Firmver je podijeljen na nezavisne module sa jasno definisanim API-jem.
+- Determinizam i real-time odziv: Mašine stanja i upravljanje motorima/senzorima moraju reagovati u definisanim vremenskim okvirima (NFR-01).
+- Robusnost (Failsafe): Sistem mora ući u sigurno stanje (IDLE) pri gubitku komunikacije ili niskom naponu baterije.
 
-Ukoliko se pritisne taster STOP, kod obe mašine stanja se prelazi u stanje IDLE bez obzira u kojem se stanju trenutno nalazi sistem.
-Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad mašina mete traži metu kretanjem vozila (FR-05), stanje AVOID ima prioritet nad tom komandom. Kondenzator se puni tokom stanja TRACK i AIM dok vozilo stoji, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
- 
----
- 
-## 3. Nefunkcionalni zahtjevi
- 
-### 3.1 Performanse
-| ID | Zahtjev |
-|---|---|
-| NFR-01 | **Odziv:** reakcija na prepreku u roku od **TBD** ms, izvršenje STOP komande u roku od **TBD** ms, a vrijeme od detekcije mete do ispaljivanja je najviše **TBD** s. |
-| NFR-02 | **Tačnost:** efektivni domet i procenat pogodaka određuju se mjerenjem (**TBD**). |
- 
-### 3.2 Sigurnost
-| ID | Zahtjev |
-|---|---|
-| NFR-03 | **Sigurnost:** napon kondenzatora ograničava sam kit (najviše ~51 V, kondenzator 1000 µF / 100 V). Kondenzator se sam prazni kroz otpornike kita, a prekidač K1 isključuje punjenje. Ispaljivanje nije moguće bez potvrđenog punjenja. |
- 
-### 3.3 Pouzdanost i otpornost na greške
-| ID | Zahtjev |
-|---|---|
-| NFR-04 | **Failsafe:**  pri gubitku WiFi veze ili kritičnom nivou baterije (FR-13) vozilo se zaustavlja, top se razoružava, a obje mašine stanja prelaze u IDLE.  |
-| NFR-05 | **Pouzdanost:** greške se bilježe i šalju kao log poruke, a firmver koristi watchdog timer. |
- 
-### 3.4 Hardverska ograničenja
-| ID | Zahtjev |
-|---|---|
-| NFR-06 | **Hardver:** ploča se uklapa u JoyCar platformu (dimenzije, konektori), dvoslojna je i izrađena u KiCadu. Vozilo se napaja iz 4 × AA baterija JoyCar-a, a top iz vlastitih 2 × AA. Ploča koristi napone 3v3, 5V i V_BAT sa zaglavlja JoyCar ploče, bez vlastitih regulatora. Komunikacija sa JoyCar pločom i nivoi signala usklađuju se prema njenoj dokumentaciji (**TBD**). |
- 
-### 3.5 Softverska ograničenja i održivost
-| ID | Zahtjev |
-|---|---|
-| NFR-07 | **Firmver:** modularan (WiFi, senzori udaljenosti, motori, kula, top, mašine stanja), dokumentovan Doxygen komentarima. |
-| NFR-08 | **Aplikacija:** radi na standardnom PC-u (**TBD**) i prikazuje samo START, STOP i prozor sa logovima. |
-| NFR-09 | **Održivost:** projekat je u Git repozitoriju, a podešavanja (WiFi, IP, pragovi) u jednoj konfiguracionoj datoteci. |
- 
-### 3.6 Okruženje
-| ID | Zahtjev |
-|---|---|
-| NFR-10 | **Okruženje:** rad u zatvorenom prostoru, na ravnoj podlozi, uz stabilnu WiFi mrežu. |
- 
----
- 
-## 4. Format log poruka (prijedlog)
- 
-```
-[vrijeme s] NIVO modul: poruka
-[12.4s] INFO  STATE=TRACK dist=830mm
-[13.1s] INFO  FIRE
-[13.2s] ERROR CAP voltage low
-```
- 
-Komande aplikacije: `START\n`, `STOP\n`. Poruke se završavaju znakom novog reda.
- 
----
- 
-## 5. Use-case dijagram
- 
+### 1.3 Ograničenja
+
+- MCU: PIC24FJ64GA702 (ograničena memorija i procesorska snaga)
+- Dvije nezavisne mašine stanja izvršavaju se konkurentno
+  
+## 2. Blok dijagram softverske arhitekture
+
+Dijagram prikazuje slojevitu arhitekturu firmvera. Aplikacioni sloj (Logika) sadrži mašine stanja koje donose odluke, dok HAL (Hardware Abstraction Layer) sadrži upravljačke programe koji komuniciraju sa fizičkim hardverom. 
+
 ```mermaid
-flowchart LR
-    Op([Operater])
-    Veh([Vozilo])
-    Opp([Suparničko vozilo])
- 
-    subgraph Sistem["Aplikacija i vozilo"]
-        UC1(Pokreni vozilo - START)
-        UC2(Zaustavi vozilo - STOP)
-        UC3(Pregledaj log poruke)
-        UC4(Autonomno se kreći)
-        UC5(Izbjegni koliziju)
-        UC6(Traži i prati metu kulom)
-        UC7(Napuni top)
-        UC8(Ispali projektil)
+flowchart TD
+    classDef layerApp fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#000
+    classDef layerLogic fill:#fff8e1,stroke:#f57f17,stroke-width:2px,color:#000
+    classDef layerHAL fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000
+    
+    subgraph PC["PC APLIKACIJA"]
+        UI["Korisnički interfejs<br/>(START/STOP dugmad, Log prikaz)"]
     end
- 
-    Op --> UC1
-    Op --> UC2
-    Op --> UC3
-    Veh --> UC4
-    Veh --> UC5
-    Veh --> UC6
-    Veh --> UC7
-    Veh --> UC8
-    Opp -.-> UC6
-    UC4 -. uključuje .-> UC5
-    UC8 -. uključuje .-> UC7
-    UC8 -. uključuje .-> UC6
+
+    subgraph FW["FIRMVER (PIC24FJ64GA702)"]
+        direction TB
+        
+        subgraph LOGIKA["Aplikacioni sloj (Logika i stanja)"]
+            SM_VEH["Vozilo SM<br/>(NAV_IDLE, NAV_CRUISE, NAV_SLOW, NAV_AVOID)"]
+            SM_TUR["Meta/top SM<br/>(IDLE, SEARCH, TRACK, AIM, FIRE, COOLDOWN)"]
+        end
+        
+        subgraph HAL["HAL - Upravljački programi"]
+            DRV_WIFI["WiFi Modul<br/>(ESP8266 UART)"]
+            DRV_SENS["Senzori<br/>(HC-SR04, IR)"]
+            DRV_MOT["Motori<br/>(JoyCar I2C)"]
+            DRV_TUR["Turret<br/>(Servo PWM)"]
+            DRV_GUN["Coilgun<br/>(CHARGE, FIRE, ADC)"]
+        end
+    end
+
+    %% Veze između slojeva
+    UI <-->|"TCP/IP (WiFi)"| DRV_WIFI
+    
+    SM_VEH -->|"Kontrola kretanja"| DRV_MOT
+    SM_VEH -->|"Čitanje prepreka"| DRV_SENS
+    
+    SM_TUR -->|"Nišanjenje"| DRV_TUR
+    SM_TUR -->|"Punjenje i pucanje"| DRV_GUN
+    SM_TUR -->|"Čitanje mete"| DRV_SENS
+
+    %% Primjena stilova (boja)
+    class UI layerApp;
+    class SM_VEH,SM_TUR layerLogic;
+    class DRV_WIFI,DRV_SENS,DRV_MOT,DRV_TUR,DRV_GUN layerHAL;
 ```
- 
----
- 
- 
-## 6. Praćenje (traceability)
- 
-| Funkcionalnost iz zadatka | Zahtjevi |
-|---|---|
-| Autonomno vozilo na JoyCar platformi | FR-01, FR-02 |
-| Pozicioniranje i gađanje pokretne mete | FR-05, FR-06, FR-08, FR-12 |
-| Elektromagnetski top | FR-07, FR-08 |
-| Upravljanje vozilom, kontrola kolizije, senzori udaljenosti | FR-02, FR-03, FR-04 |
-| WiFi: START/STOP i log poruke | FR-09, FR-10, FR-11 |
+
+## 3. Struktura firmvera i moduli
+
+Firmver je organizovan po principu apstrakcije hardvera (HAL). Gornji sloj (mašine stanja) ne zna detalje o hardveru, već samo poziva funkcije modula.
+
+### 3.1 Tabela modula i API interfejsa
+
+| Modul | Odgovornost | Hardverski interfejs | Ključne funkcije (API) |
+|-------|-------------|---------------------|------------------------|
+| **System** | Inicijalizacija sistema, glavna petlja, watchdog | - | `system_init()`, `system_loop()`, `system_reset()` |
+| **Motors** | Kontrola motora preko JoyCar I2C magistrale | I2C1 (Adresa: 0x70 PWM kontroler) | `motors_init()`, `motors_drive(speed_L, speed_R)`, `motors_stop()`, `motors_brake()` |
+| **ObstacleSensor** | Mjerenje udaljenosti prepreka | HC-SR04: TRIG (RB6), ECHO (RB7, INT0) | `obstacle_init()`, `obstacle_get_distance_mm()`, `obstacle_is_triggered(threshold_mm)` |
+| **TargetSensor** | Detekcija i praćenje mete | IR Distance Click: OUT (RB2/AN4), EN (RB3) | `target_init()`, `target_get_distance_mm()`, `target_enable()`, `target_disable()` |
+| **Battery** | Mjerenje napona baterije, proračun procenta i detekcija upozorenja/kritičnog stanja | ADC (RA1/AN1) | `battery_init()`, `battery_get_voltage()`, `battery_get_percentage()`, `battery_is_warning()`, `battery_is_low()` |
+| **Turret** | Kontrola servo motora kule | PWM: servo (RB14) | `turret_init()`, `turret_set_angle(deg)`, `turret_get_angle()`, `turret_scan_step(direction)` |
+| **Coilgun** | Punjenje kondenzatora, mjerenje napona i okidanje topa | CHARGE (RA3), FIRE (RA4), VCAP_SENSE (RA0/AN0) | `coilgun_init()`, `coilgun_start_charge()`, `coilgun_stop_charge()`, `coilgun_fire()`, `coilgun_get_voltage()`, `coilgun_is_ready()` |
+| **WiFi** | Komunikacija sa ESP8266, slanje logova, parsiranje komandi, reset ESP modula. | UART1 (9600 baud), GPIO: RB10 (ESP_RST), RB11 (DEBUG_TX) | `wifi_init()`, `wifi_connect(ssid, pass)`, `wifi_send_log(msg)`, `wifi_get_command()`, `wifi_is_connected()` |
+| **Logger** | Formatiranje log poruka prema protokolu | - (koristi WiFi modul) | `log_info(module, msg)`, `log_warn(module, msg)`, `log_error(module, msg)` |
+
+## 4. Dinamički aspekti (Mašine stanja)
+
+### 4.1 Mašina stanja: Navigacija vozila
+
+![Dijagram mašine stanja: Navigacija vozila](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/masina-stanja-1.png)
+
+### Opis navigacione mašine stanja (Navigacija vozila)
+
+Navigaciona mašina stanja funkcioniše potpuno nezavisno od borbene logike i upravlja kretanjem, brzinom i izbjegavanjem prepreka pomoću senzora:
+
+* **NAV_IDLE (Mirovanje):** Početno stanje u kojem su motori isključeni, a platforma miruje i čeka globalnu `START` komandu;
+* **NAV_CRUISE (Krstarenje):** Redovna vožnja i patroliranje terenom nakon pokretanja sistema;
+* **NAV_SLOW (Usporavanje):** Reakcija na uočenu prepreku na srednjoj distanci (`UOCENA PREPREKA`) ili je nivo baterije ispod 30%, gdje sistem smanjuje brzinu kretanja radi lakše kontrole;
+* **NAV_AVOID (Izbjegavanje):** Kritično stanje manevra kada je prepreka preblizu (`PREPREKA PREBLIZU`), gdje vozilo vrši korekciju smjera sve dok se put ponovo ne oslobodi (`PREPREKA IZBJEGNUTA` $\rightarrow$ povrat u `NAV_CRUISE`);
+* **STOP prekid:** Zajednička sigurnosna magistrala koja iz bilo kog stanja navigacije trenutno zaustavlja motore i vraća sistem u `NAV_IDLE`;
+
+### 4.2 Mašina stanja: Top/Meta
+
+![Dijagram mašine stanja: Top/Meta](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/masina-stanja-2.png)
+
+### Opis borbene mašine stanja (Top/Meta)
+Borbena mašina stanja (Top/Meta) upravlja cjelokupnom logikom lociranja, nišanjenja, punjenja i opaljenja projektila iz elektromagnetnog topa na platformi. Logika je dizajnirana tako da omogući automatski ciklus sa visokim stepenom sigurnosti i otpornosti na gubitak mete:
+
+* **IDLE (Mirovanje):** Početno stanje sistema u kojem vozilo miruje i čeka `START` komandu sa PC aplikacije;
+* **SEARCH (Pretraga mete):** Faza u kojoj vozilo patrolira terenom i koristi senzore za lociranje protivničke mete;
+* **TRACK (Praćenje mete):** Meta je uočena (`META UOCENA`). Vozilo staje, kula prati metu i počinje punjenje kondenzatora (CHARGE na RA3, mjerenje napona preko VCAP_SENSE na RA0); u slučaju gubitka mete (`META IZGUBLJENA`), sistem se automatski vraća u `SEARCH`;
+* **AIM (Nišanjenje):** Fino poravnavanje kada je meta u liniji topa (`META U LINIJI TOPA`), punjenje kondenzatora se nastavlja. Ako meta izađe iz linije topa, ali je i dalje vidljiva, sistem se vraća u `TRACK`, a ako se meta izgubi, vraća se u `SEARCH`;
+* **FIRE (Opaljenje):** Slanje okidačkog impulsa i pražnjenje energije kroz kaleme ka meti kada je meta zaključana (`META ZAKLJUCANA`), kondenzator napunjen (`TOP NAPUNJEN`) i protekao minimalni razmak između ispaljivanja (FR-08);
+* **COOLDOWN (Hlađenje):** Sigurnosna faza hlađenja nakon pucanja (`TOP OPALIO`), nakon čega se ciklus zatvara i nastavlja potraga (`NASTAVAK POTRAGE`);
+* **STOP prekid:** Globalna sigurnosna linija koja iz bilo kog trenutnog borbenog stanja trenutno ruši procese i vraća sistem u sigurno `IDLE` stanje;
+
+#### 4.3 Dijagram aktivnosti softverske arhitekture i arbitraže
+
+![Dijagram aktivnosti softverske arhitekture](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/dijagram-aktivnosti.png)
+
+##### Opis dijagrama aktivnosti
+Dijagram aktivnosti prikazuje dinamički tok izvršavanja firmvera na mikrokontroleru PIC24FJ64GA702, obuhvatajući inicijalizaciju, paralelni rad dviju nezavisnih mašina stanja, arbitražu upravljanja motorima i bezbjednosne prekide:
+
+1. **Inicijalizacija i pokretanje:**
+   * Sistem započinje u neaktivnom stanju (`NAV_IDLE` za navigaciju i `IDLE` za borbenu logiku);
+   * Prijemom komande `START` sa PC aplikacije putem WiFi konekcije (ESP8266 UART1 interfejs pri 9600 baud), pokreću se paralelne niti upravljanja za navigaciju i borbenu logiku;
+
+2. **Paralelni rad mašina stanja (Konkurentni tokovi):**
+   * **Navigaciona mašina stanja (Šasija):** Vozilo prelazi u `NAV_CRUISE` (krstarenje). Senzor HC-SR04 na šasiji kontinuirano prati prepreke. Detekcijom prepreke na srednjoj distanci ili kada je nivo baterije ispod 30% (BATTERY_LVL < 30%), vozilo prelazi u `NAV_SLOW` (usporavanje), a pri kritičnoj blizini u `NAV_AVOID` (manevrisanje/izbjegavanje). Po izbjegavanju prepreke, vozilo se vraća u `NAV_CRUISE`;
+   * **Borbena mašina stanja (Top/Meta):** Ulazi u `SEARCH` (pretraga mete). Kada IR Distance Click senzor na kuli detektuje cilj, prelazi u `TRACK`: vozilo staje, kula prati metu i paralelno počinje punjenje kondenzatora (preko RA3, uz mjerenje napona preko VCAP_SENSE na RA0). Punjenje traje i u stanju `AIM`, samo dok motori stoje. Kada je meta u liniji topa, sistem prelazi u `AIM`, a kada je meta zaključana, kondenzator napunjen i ispunjen minimalni razmak između ispaljivanja (FR-08), prelazi u `FIRE`. Zatim slijede `COOLDOWN` i nova pretraga. Ako meta izađe iz linije topa, ali je i dalje vidljiva, sistem se iz `AIM` vraća u `TRACK`, a ako se izgubi, iz `TRACK` ili `AIM` vraća se u `SEARCH`;
+
+3. **Arbitraža upravljanja motorima (Prioritizacija):**
+   * Patrolna kontrola (motori prate cilj/pretragu) šalje zahtjeve za kretanje ka bloku ARBITER MOTORA;
+   * Arbiter provjerava da li je navigaciona mašina u stanju `NAV_AVOID`. Ako jeste, izvršava se manevar izbjegavanja prepreke (PRIORITET 1, FR-04), a komande za kretanje iz borbene logike se privremeno ignorišu radi sprečavanja kolizije;
+   * Kada nema prepreke, komande prolaze na JoyCar Drajvere motora (I2C adresa 0x70, PWM kanali) na JoyCar ploči;
+
+4. **Bezbjednosni prekidi (Failsafe & STOP):**
+   * Prijemom komande `STOP`, gubitkom WiFi mrežne veze ili detekcijom niskog napona baterije (`battery_is_low()`), sigurnosni modul bez odlaganja zaustavlja motore, razoružava kolo topa i vraća obje mašine stanja u početno mirovanje (`NAV_IDLE` i `IDLE`);
+
+## 5. Komunikacioni protokoli
+
+### 5.1 Fizički i mrežni sloj
+
+Komunikacija između PC aplikacije i vozila odvija se preko WiFi mreže koristeći TCP/IP protokol.
+
+1. **WiFi:** ESP8266 u Station modu, spaja se na mrežu preko AT komandi.
+2. **UART:** PIC ↔ ESP8266, 9600 baud, 8N1 (koristi AT komande za inicijalizaciju).
+3. **TCP:** Vozilo je TCP klijent, PC Aplikacija je TCP server. 
+
+### 5.2 Komande (Aplikacija → Vozilo)
+
+Poruke su tekstualne, ASCII kodirane, i završavaju znakom novog reda (`\n`).
+
+| Komanda | Značenje | Očekivani odgovor vozila |
+| :--- | :--- | :--- |
+| `START\n` | Pokreće obje mašine stanja. | `[0.0s] INFO SYS: START received` |
+| `STOP\n` | Zaustavlja vozilo, razoružava top, vraća u IDLE. | `[0.0s] INFO SYS: STOP received` |
+
+### 5.3 Log poruke (Vozilo → Aplikacija)
+
+Format log poruka je strogo definisan radi lakšeg parsiranja na strani aplikacije.
+
+**Format:** `[vrijeme_s] NIVO modul: poruka\n`
+
+**Definicija polja:**
+1. **vrijeme_s:** Float, sekunde od zadnje START komande (npr. `12.4s`).
+2. **NIVO:** `INFO`, `WARN`, `ERROR`.
+   - `INFO`: Normalne informacije o stanju sistema (promjena stanja, detekcija mete, ispaljivanje).
+   - `WARN`: Upozorenja koja zahtijevaju pažnju ali ne zaustavljaju sistem (npr. niska baterija < 30%).
+   - `ERROR`: Kritične greške koje aktiviraju failsafe (npr. nivo baterije 5% ili niže, napon ispod 4.0 V, gubitak WiFi veze, greška u komunikaciji sa senzorom).
+4. **modul:** Opciono, skraćenica modula (npr. `SYS`, `NAV`, `MOT`,`BAT`, `TUR`).
+5. **poruka:** Slobodan tekst ili `KLJUČ=vrijednost` parovi.
