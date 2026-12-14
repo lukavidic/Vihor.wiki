@@ -1,7 +1,7 @@
 # Specifikacija zahtjeva (Requirements specification)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.11 (nacrt)
+**Verzija:** 0.13 (nacrt)
 **Napomena:** Vrijednosti označene sa **TBD** treba potvrditi sa profesorom ili mjerenjem.
  
 ---
@@ -60,8 +60,8 @@ Vozilo autonomno traži i gađa **pokretnu metu** na suparničkom vozilu istog t
 ### 2.4 Elektromagnetski top
 | ID | Zahtjev |
 |---|---|
-| FR-07 | Ploča puni kondenzatore topa do radnog napona (**TBD** V) i mjeri njihov napon. |
-| FR-08 | Top ispaljuje projektil kada je meta poravnata i kondenzator napunjen, uz minimalni razmak između ispaljivanja (**TBD** s). |
+| FR-07 | Ploča puni kondenzator topa do radnog napona od oko **40 V** i mjeri njegov napon (kit HU-064A puni najviše ~51 V, izmjereno 1.12.2026). |
+| FR-08 | Top ispaljuje projektil kada je meta poravnata i kondenzator napunjen, uz minimalni razmak između ispaljivanja od oko **40 s** (vrijeme punjenja do radnog napona). |
  
 ### 2.5 Komunikacija i aplikacija
 | ID | Zahtjev |
@@ -69,7 +69,7 @@ Vozilo autonomno traži i gađa **pokretnu metu** na suparničkom vozilu istog t
 | FR-09 | Vozilo se povezuje na WiFi mrežu i uspostavlja vezu sa aplikacijom. |
 | FR-10 | Aplikacija ima komande **START** i **STOP**. |
 | FR-11 | Vozilo šalje log poruke (stanje, udaljenost, ispaljivanje, greške), a aplikacija ih prikazuje u realnom vremenu. |
-| FR-13 |  Vozilo kontinuirano prati nivo baterije. Kada nivo padne ispod 30%, vozilo šalje WARN log poruku i automatski smanjuje brzinu motora na 30% radi produženja rada. Kada nivo padne na kritični minimum (softverski prag 5% ili hardverski pad napona ispod 4.0V), aktivira se FAILSAFE (NFR-04), vozilo se zaustavlja, kula se vraća u IDLE, a top se razoružava. |
+| FR-13 |  Vozilo kontinuirano prati nivo baterije. Kada nivo padne ispod 30%, vozilo šalje WARN log poruku i ograničava PWM signal motora na najviše 50%. Kada nivo padne na 5% ili niže, ili napon baterije padne ispod 4.0 V, vozilo šalje ERROR log poruku i aktivira FAILSAFE: motori se zaustavljaju, top se razoružava, a obje mašine stanja prelaze u IDLE. |
  
 ### 2.6 Stanja sistema
 Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Komanda START pokreće obje, a STOP ih vraća u stanje IDLE.
@@ -83,11 +83,15 @@ Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Koman
 - NAV_AVOID: prepreka je bliža od praga koji govori da li vozilo treba da se kreće, pa se vozilo zaustavlja, okreće i na taj način zaobilazi prepreku čime se vraća u stanje NAV_CRUISE.
 **Meta i top**, koristi senzor na kuli i upravlja kulom i topom:
  
-`IDLE → SEARCH → TRACK → AIM → CHARGE → FIRE → COOLDOWN → SEARCH`
+`IDLE → SEARCH → TRACK → AIM → FIRE → COOLDOWN → SEARCH`
  
 - SEARCH: kula se okreće i traži metu.
-- TRACK: meta je pronađena, kula se okreće dok nije poravnata sa topom. Ako se meta izgubi, vraća se u SEARCH.
-- FIRE: meta je poravnata i kondenzator napunjen, pa top ispaljuje projektil, a zatim se vraća u SEARCH.
+- TRACK: meta je pronađena, vozilo staje, kula prati metu i počinje punjenje kondenzatora. Ako se meta izgubi, vraća se u SEARCH.
+- AIM: meta je u liniji topa, kula fino poravnava, a punjenje se nastavlja. Ako meta izađe iz linije topa, ali je i dalje vidljiva, vraća se u TRACK.
+- FIRE: meta je zaključana, kondenzator napunjen i protekao je minimalni razmak između ispaljivanja (FR-08), pa top ispaljuje projektil i prelazi u COOLDOWN.
+
+`AIM → TRACK`
+- Ukoliko meta izađe iz linije topa, ali je i dalje vidljiva, vraća se u stanje TRACK.
 
 `TRACK → SEARCH`, `AIM → SEARCH`
 - Ukoliko je meta izgubljena, prelazi se u stanje SEARCH.   
@@ -96,7 +100,7 @@ Sistem radi kao **dvije nezavisne mašine stanja**, koje rade istovremeno. Koman
 - Nakon hladjenja prelazi se u stanje SEARCH.
 
 Ukoliko se pritisne taster STOP, kod obe mašine stanja se prelazi u stanje IDLE bez obzira u kojem se stanju trenutno nalazi sistem.
-Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad mašina mete traži metu kretanjem vozila (FR-05), stanje AVOID ima prioritet nad tom komandom. Kondenzator se puni u pozadini, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
+Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad mašina mete traži metu kretanjem vozila (FR-05), stanje AVOID ima prioritet nad tom komandom. Kondenzator se puni tokom stanja TRACK i AIM dok vozilo stoji, a minimalni razmak između ispaljivanja je uslov u zahtjevu FR-08.
  
 ---
  
@@ -111,18 +115,18 @@ Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad 
 ### 3.2 Sigurnost
 | ID | Zahtjev |
 |---|---|
-| NFR-03 | **Sigurnost:** napon kondenzatora je ograničen (**TBD**), uz automatsko pražnjenje i prekidač za isključenje. Ispaljivanje nije moguće bez potvrđenog punjenja. |
+| NFR-03 | **Sigurnost:** napon kondenzatora ograničava sam kit (najviše ~51 V, kondenzator 1000 µF / 100 V). Kondenzator se sam prazni kroz otpornike kita, a prekidač K1 isključuje punjenje. Ispaljivanje nije moguće bez potvrđenog punjenja. |
  
 ### 3.3 Pouzdanost i otpornost na greške
 | ID | Zahtjev |
 |---|---|
-| NFR-04 | **Failsafe:** pri gubitku WiFi veze vozilo se zaustavlja, a top se razoružava. |
+| NFR-04 | **Failsafe:**  pri gubitku WiFi veze ili kritičnom nivou baterije (FR-13) vozilo se zaustavlja, top se razoružava, a obje mašine stanja prelaze u IDLE.  |
 | NFR-05 | **Pouzdanost:** greške se bilježe i šalju kao log poruke, a firmver koristi watchdog timer. |
  
 ### 3.4 Hardverska ograničenja
 | ID | Zahtjev |
 |---|---|
-| NFR-06 | **Hardver:** ploča se uklapa u JoyCar platformu (dimenzije, konektori), dvoslojna je i izrađena u KiCadu. Cijeli sistem se napaja iz 4 × AA baterija, a ploča koristi napone 3v3, 5V i V_BAT sa zaglavlja JoyCar ploče, bez vlastitih regulatora. Komunikacija sa JoyCar pločom i nivoi signala usklađuju se prema njenoj dokumentaciji (**TBD**). |
+| NFR-06 | **Hardver:** ploča se uklapa u JoyCar platformu (dimenzije, konektori), dvoslojna je i izrađena u KiCadu. Vozilo se napaja iz 4 × AA baterija JoyCar-a, a top iz vlastitih 2 × AA. Ploča koristi napone 3v3, 5V i V_BAT sa zaglavlja JoyCar ploče, bez vlastitih regulatora. Komunikacija sa JoyCar pločom i nivoi signala usklađuju se prema njenoj dokumentaciji (**TBD**). |
  
 ### 3.5 Softverska ograničenja i održivost
 | ID | Zahtjev |
