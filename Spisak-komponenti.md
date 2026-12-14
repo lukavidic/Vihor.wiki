@@ -1,28 +1,7 @@
-<html><body>
-<!--StartFragment--><html><head></head><body><p><strong>Projekat:</strong> Autonomna mobilna platforma sa integrisanim elektromagnetskim topom<br>
-<strong>Verzija:</strong> 0.11 (nacrt)<br>
-<strong>Svrha:</strong> Pregled svih komponenti sistema sa slikom, namjenom i osnovnim podacima. Detalji o pinovima su u <code>hwsw-interface.md</code>, a o napajanju i blokovima u <code>hardware.md</code>.</p>
-<p><strong>Slike:</strong> fotografije se stavljaju u folder <code>docs/images/</code> pod nazivom iz oznake slike uz komponentu. Dok slika ne postoji, prikazuje se prazan okvir.</p>
-<p>Vrijednosti označene sa <strong>TBD</strong> treba potvrditi.</p>
-<hr>
-<h2>1. Glavne komponente</h2>
-<h3>1.1 Mikrokontroler: PIC24FJ64GA702</h3>
-<p><a href="https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg">PIC24FJ64GA702</a></p>
-
-Svojstvo | Vrijednost
--- | --
-Namjena | Upravljanje cijelim sistemom, mašine stanja
-Kućište | SOIC-28
-Napon | 3.3 V
-Interfejsi | I2C, UART, ADC, GPIO
-Status | Potvrđeno
-Dokumentacija | Datasheet (porodica PIC24FJ256GA705)
-
-
-<p>Spisak za narudžbu (BOM) je u <a href="https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md"><code>hardware/bom/README.md</code></a>.</p></body></html><!--EndFragment-->
-</body>
-</html>**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.11 (nacrt)
+# Spisak komponenti
+ 
+**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
+**Verzija:** 0.12 (nacrt)
 **Svrha:** Pregled svih komponenti sistema sa slikom, namjenom i osnovnim podacima. Detalji o pinovima su u `hwsw-interface.md`, a o napajanju i blokovima u `hardware.md`.
  
 **Slike:** fotografije se stavljaju u folder `docs/images/` pod nazivom iz oznake slike uz komponentu. Dok slika ne postoji, prikazuje se prazan okvir.
@@ -33,7 +12,7 @@ Vrijednosti označene sa **TBD** treba potvrditi.
  
 ## 1. Glavne komponente
  
-### 1.1 Mikrokontroler: [PIC24FJ64GA702](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg)
+### 1.1 Mikrokontroler: PIC24FJ64GA702
  
 ![PIC24FJ64GA702](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/pic24fj64ga702.jpg)
  
@@ -44,9 +23,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Napon | 3.3 V |
 | Interfejsi | I2C, UART, ADC, GPIO |
 | Status | Potvrđeno |
-| Dokumentacija | [[Datasheet (porodica PIC24FJ256GA705)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf) |
+| Dokumentacija | [Datasheet (porodica PIC24FJ256GA705)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/PIC24FJ256GA705-Family-Data-Sheet-DS30010118E.pdf) |
  
-### 1.2 WiFi modul: [ESP-01](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/esp-01.jpg) (ESP8266)
+### 1.2 WiFi modul: ESP-01 (ESP8266)
  
 ![ESP-01](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/esp-01.jpg)
  
@@ -58,9 +37,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Priprema | Programira se **prije ugradnje** (upis AT firmvera 1.7.4 i brzine 9600 baud), jer na ploči nema konektora za programiranje ESP-a (`hwsw-interface.md`, 7.0) |
 | Napomena | Veća struja pri slanju, procjena do oko 300 mA vršno (izmjeriti, **TBD**) |
 | Status | Potvrđeno |
-| Dokumentacija | [[Datasheet](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html)](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html) |
+| Dokumentacija | [Datasheet](https://www.alldatasheet.com/datasheet-pdf/view/1179098/ETC2/ESP-01.html) |
  
-### 1.3 Senzor za prepreke: [HC-SR04](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/hc-sr04.jpg)
+### 1.3 Senzor za prepreke: HC-SR04
  
 ![HC-SR04](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/hc-sr04.jpg)
  
@@ -71,9 +50,9 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Interfejs | TRIG (ulaz), ECHO (izlaz). Na našoj ploči TRIG ide preko R18, a ECHO preko R13. TRIG linija je u mirovanju na oko 5 V; ECHO stiže na P12 preko čipa W1 na JoyCar ploči, na oko 3.3 V |
 | Priključak | JoyCar US zaglavlje (P8 TRIG, P12 ECHO) |
 | Status | Potvrđeno |
-| Dokumentacija | [[Datasheet](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf)](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf) |
+| Dokumentacija | [Datasheet](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf) |
  
-### 1.4 Senzor za metu: [IR Distance Click](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/ir-distance-click.jpg)
+### 1.4 Senzor za metu: IR Distance Click
  
 ![IR Distance Click](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/ir-distance-click.jpg)
  
@@ -85,11 +64,11 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Napon | 3.3 V (jumperi PWR SEL na 3V3) |
 | Interfejs | Analogni izlaz OUT, pin EN |
 | Status | Potvrđeno |
-| Dokumentacija | [[Datasheet](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf)](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf) |
+| Dokumentacija | [Datasheet](https://download.mikroe.com/documents/datasheets/GP2Y0A60SZxF.pdf) |
  
 ### 1.5 Okretna kula (servo motor SG90)
  
-![[Servo kule](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)
+![Servo kule](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/servo-kule.jpg)
  
 | Svojstvo | Vrijednost |
 |---|---|
@@ -110,7 +89,7 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | Zaglavlje | 3v3, 5V, V_BAT, V_LED, GND, EOUT7 |
 | Namjena | Pogon i izvor napajanja za cijeli sistem |
  
-### 1.7 [Baterije](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/baterija-aa.jpg): 4 × AA
+### 1.7 Baterije: 4 × AA
  
 ![Baterije](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/images/baterija-aa.jpg)
  
@@ -124,9 +103,13 @@ Vrijednosti označene sa **TBD** treba potvrditi.
  
 | Svojstvo | Vrijednost |
 |---|---|
-| Namjena | Ispaljivanje projektila, na kuli |
-| Signali | TOP_CHARGE, TOP_FIRE, CAP_V, TOP_RESERVE na konektoru J2 (vidi `hwsw-interface.md`, odjeljak 5) |
-| Status | **Još nije isporučen**, rezervisan konektor i pinovi |
+| Namjena | Ispaljivanje projektila; na kuli je samo kalem sa cijevi |
+| Model | Kit HU-064A (pretvarač, C1 1000 µF / 100 V, kalem, tasteri K1 i K2) |
+| Napajanje | Vlastite baterije 2 × AA (izmjereno 2.9 V), struja punjenja oko 0.5 A |
+| Napon kondenzatora | ~40 V za 40 s, najviše ~51 V (izmjereno 1.12.2026) |
+| Kalem | 1.5 Ω, vršna struja ~34 A; kalem sa cijevi oko 30 g |
+| Signali | TOP_CHARGE, TOP_FIRE, CAP_V na konektoru J2 (vidi `hwsw-interface.md`, odjeljak 5) |
+| Status | Isporučen i izmjeren; prilagođenje za upravljanje iz PIC-a u #59 |
  
 ---
  
@@ -140,7 +123,7 @@ Vrijednosti označene sa **TBD** treba potvrditi.
 | J4 | Debug konektor | DEBUG_TX, GND | Pinski konektor 1 × 2 |
 | U1 | ESP-01 | WiFi modul | Utičnica 2 × 4 |
 | J1 | IR Distance Click | +3.3V, GND, IR_OUT, IR_EN | Pinski konektor 1 × 4 |
-| J2 | Konektor topa | VBAT, GND, TOP_CHARGE, TOP_FIRE, CAP_V, TOP_RESERVE | Pinski konektor 1 × 6, rezervisano |
+| J2 | Konektor topa | VBAT_TOP (ne koristi se), GND, TOP_CHARGE, TOP_FIRE, CAP_V, TOP_RESERVE (ne koristi se) | Pinski konektor 1 × 6 |
 | JP1 | Kratkospojnik | Odvajanje napajanja topa | Pinski konektor 1 × 2 |
 | TP1–TP7 | Test tačke | VBAT, UART_TX, UART_RX, SDA, SCL, +3.3V, GND | Pad 1.5 mm (TP7: pločica 2.0 mm sa rupom 1.0 mm) |
  
@@ -148,12 +131,12 @@ Vrijednosti označene sa **TBD** treba potvrditi.
  
 ## 3. Dijelovi ploče (prema šemi)
  
-Izvor: šema `Vihor.kicad_sch`, list „Moduli“ (KiCad 10.0.8), stanje nakon PR #54 (27.11.2026). Ukupno **45 dijelova**, od toga **4 neugrađena (DNP)**. Dijelovi su grupisani prema blokovima na listu „Moduli“.
- 
+Izvor: šema `Vihor.kicad_sch`, list „Moduli“ (KiCad 10.0.8), stanje nakon PR #62 (8.12.2026). Ukupno **45 dijelova**, od toga **6 neugrađenih (DNP)**: F1, R7, R12, R14, R16, R17. Dijelovi su grupisani prema blokovima na listu „Moduli“.
+
 Oznake: **DNP** = neugrađeno (mjesto na ploči postoji, dio se ne lemi). **TBD** = vrijednost još nije određena.
- 
+
 ### 3.1 WiFi modul
- 
+
 | Oznaka | Vrijednost | Footprint | Namjena |
 |---|---|---|---|
 | U1 | ESP8266-01 (ESP-01) | ESP8266:XCVR_ESP8266-01_ESP-01 | WiFi modul, UART prema PIC-u (UART_TX, UART_RX) |
@@ -164,9 +147,9 @@ Oznake: **DNP** = neugrađeno (mjesto na ploči postoji, dio se ne lemi). **TBD*
 | C1 | 100 µF | Capacitor_THT:CP_Radial_D6.3mm_P2.50mm | Elektrolitski (polarizovani) kondenzator uz VCC, strujni šiljci pri slanju: Ø 6.3 mm, razmak nožica 2.5 mm, napon najmanje 10 V; + na +3.3V |
 | C2 | 10 µF | Capacitor_SMD:C_0805_2012Metric | Blokiranje napajanja VCC |
 | C3 | 100 nF | Capacitor_SMD:C_0805_2012Metric | Blokiranje napajanja VCC |
- 
+
 ### 3.2 Ivični konektor
- 
+
 | Oznaka | Vrijednost | Footprint | Namjena |
 |---|---|---|---|
 | J5 | Conn_01x09 | vihor:MicroBit_EdgeFingers_9 | Zlatni prsti za micro:bit utor. Pinovi 1–9: GND, SDA, SCL, EDGE_3V, BUZZER, VBAT_SENSE (preko R11), ECHO (preko R13), TRIG (preko R18), SERVO_PWM |
@@ -177,9 +160,9 @@ Oznake: **DNP** = neugrađeno (mjesto na ploči postoji, dio se ne lemi). **TBD*
 | R16 | 10k, **DNP** | Resistor_SMD:R_0805_2012Metric | I2C pull-up na SCL; ne ugrađuje se jer JoyCar već ima pull-up |
 | R17 | 0 Ω, **DNP** | Resistor_SMD:R_0805_2012Metric | Premosnica EDGE_3V → +3.3V; ne ugrađuje se dok se ne provjeri smjer napajanja na kontaktu 3V |
 | R18 | 1k | Resistor_SMD:R_0805_2012Metric | Serijski otpornik na TRIG (J5 pin 8 → RB6); linija je u mirovanju na oko 5 V |
- 
+
 ### 3.3 MCU i napajanje
- 
+
 | Oznaka | Vrijednost | Footprint | Namjena |
 |---|---|---|---|
 | IC1 | PIC24FJ64GA702-I/SO | PIC:SOIC127P1030X265-28N | Mikrokontroler |
@@ -202,23 +185,23 @@ Oznake: **DNP** = neugrađeno (mjesto na ploči postoji, dio se ne lemi). **TBD*
 | TP5 | TestPoint | TestPoint:TestPoint_Pad_D1.5mm | Test tačka SCL |
 | TP6 | TestPoint | TestPoint:TestPoint_Pad_D1.5mm | Test tačka +3.3V |
 | TP7 | TestPoint | TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm | Test tačka GND |
- 
+
 ### 3.4 Senzori i top
- 
+
 | Oznaka | Vrijednost | Footprint | Namjena |
 |---|---|---|---|
 | J1 | Conn_01x04 | Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical | Konektor IR Distance Click: 1 +3.3V, 2 GND, 3 IR_OUT (RB2), 4 IR_EN (RB3) |
 | J2 | Conn_01x06 | Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical | Konektor topa: 1 VBAT (preko F1 i JP1), 2 GND, 3 TOP_CHARGE, 4 TOP_FIRE, 5 CAP_V, 6 TOP_RESERVE |
-| F1 | **TBD** | Fuse:Fuse_1206_3216Metric | Osigurač na VBAT prema topu (vrijednost zavisi od struje topa) |
+| F1 | DNP | Fuse:Fuse_1206_3216Metric | Osigurač na VBAT prema topu; ne ugrađuje se jer top ima svoje baterije |
 | JP1 | Kratkospojnik (pinski konektor 1 × 2 sa kapicom) | Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical | Spajanje i odvajanje napajanja topa: sa kapicom VBAT ide na top, bez kapice je top odvojen |
 | R3 | 10k | Resistor_SMD:R_0805_2012Metric | Pull-down na TOP_CHARGE (RA3) |
 | R4 | 10k | Resistor_SMD:R_0805_2012Metric | Pull-down na TOP_FIRE (RA4) |
-| R5 | **TBD** | Resistor_SMD:R_0805_2012Metric | Gornji otpornik djelitelja CAP_V → VCAP_SENSE (RA0) |
-| R7 | **TBD** | Resistor_SMD:R_0805_2012Metric | Donji otpornik djelitelja (VCAP_SENSE prema GND) |
-| D1 | **TBD** | Diode_SMD:D_SOD-123 | Zener dioda, zaštita ulaza VCAP_SENSE (RA0) |
- 
+| R5 | 1k | Resistor_SMD:R_0805_2012Metric | Serijska zaštita CAP_V → VCAP_SENSE (RA0); djelitelj je na strani topa |
+| R7 | DNP | Resistor_SMD:R_0805_2012Metric | Donji otpornik djelitelja; ne ugrađuje se (djelitelj je na strani topa) |
+| D1 | BZT52C3V3 | Diode_SMD:D_SOD-123 | Zener dioda 3.3 V, zaštita ulaza VCAP_SENSE (RA0) |
+
 ### 3.5 Sažetak
- 
+
 | Vrsta | Količina | Oznake |
 |---|---|---|
 | Otpornici | 18 (4 DNP) | R1–R18 |
@@ -245,7 +228,7 @@ Alat koji nije dio ploče: programator **PICkit 3**, spaja se na J3 (isti raspor
 | IR Distance Click | 3.3 V | OUT, EN | RB2, RB3 |
 | Servo kule (SG90) | oko 6.4 V sa zaglavlja Servo 1 (granica napona SG90 **TBD**) | PWM | RB14 |
 | JoyCar (motori, senzori) | V_BAT | I2C | RB8, RB9 |
-| Top | **TBD** | TOP_CHARGE, TOP_FIRE, CAP_V (preko djelitelja), TOP_RESERVE | RA3, RA4, RA0, RB4 |
+| Top | vlastite baterije 2 × AA (3 V), ne napaja se sa ploče | TOP_CHARGE, TOP_FIRE, CAP_V (djelitelj na strani topa) | RA3, RA4, RA0 |
 | Baterija (mjerenje) | | ADC, JoyCar P2 | RA1 |
 | Dugme START/STOP (SW1) | 3.3 V | Digitalni ulaz | RB5 |
 | Statusna LED (D2) | 3.3 V | Digitalni izlaz | RA2 |
@@ -253,4 +236,4 @@ Alat koji nije dio ploče: programator **PICkit 3**, spaja se na J3 (isti raspor
 | Debug konektor (J4) | 3.3 V | UART TX | RB11 |
 | PICkit 3 (J3) | Ploča napajana sa JoyCar ploče | ICSP | MCLR, RB0, RB1 |
 
-Spisak za narudžbu (BOM) je u [`[hardware/bom/README.md](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md)`](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md).
+Spisak za narudžbu (BOM) je u [`hardware/bom/README.md`](https://github.com/lukavidic/Vihor/blob/dev/hardware/bom/README.md).
