@@ -1,7 +1,7 @@
 # Interfejs sistema (HW/SW)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.23 (nacrt)
+**Verzija:** 0.25 (nacrt)
 **Svrha:** Zajednički dogovor hardverskog i softverskog tima: napajanje, pinovi mikrokontrolera, konektori i komunikacioni protokol. Svaka promjena pinova ili protokola ide prvo kroz izmjenu ovog dokumenta, uz saglasnost oba tima.
  
 Vrijednosti označene sa **TBD** treba potvrditi (profesor, JoyCar dokumentacija, datasheet).
@@ -16,10 +16,10 @@ Vrijednosti označene sa **TBD** treba potvrditi (profesor, JoyCar dokumentacija
 | WiFi modul | ESP8266 (ESP-01), AT komande preko UART-a | Potvrđeno i ispitano (AT firmver 1.7.4, 9600 baud) |
 | Senzor za prepreke | HC-SR04 (ultrazvučni) | Potvrđeno |
 | Senzor za metu | IR Distance Click (MikroE, Sharp GP2Y0A60SZ0F, analogni izlaz). Po datasheetu 10–150 cm, izmjereno pouzdano otkrivanje do oko 80 cm (odjeljak 3.1) | Potvrđeno i ispitano |
-| Kula | Okretna kula sa servo motorom SG90, na JoyCar izlazu Servo 1 (kontakt P1). Na kuli su top, senzor za metu i meta | Potvrđeno. Izmjereni opseg oko 90° (odjeljak 3.2); granica napona SG90 **TBD** |
+| Kula | Okretna kula sa servo motorom SG90, na JoyCar izlazu Servo 1 (kontakt P1). Na kuli su kalem topa sa cijevi, senzor za metu i meta | Potvrđeno. Izmjereni opseg oko 90° (odjeljak 3.2); granica napona SG90 **TBD** |
 | Motori | JoyCar, sa JoyCar pločom koja sadrži PWM kontroler | Potvrđeno |
 | Napajanje | 4 × 1.5 V AA baterije, naponi 3v3, 5V i V_BAT sa zaglavlja JoyCar ploče | Potvrđeno |
-| Top | Elektromagnetski top | Još nije dostupan, rezervisani pinovi |
+| Top | Kit HU-064A: kalem sa cijevi na kuli, pločica kita (pretvarač, C1 1000 µF) na šasiji, vlastite baterije 2 × AA | Potvrđeno i ispitano (odjeljak 5) |
  
 ---
  
@@ -39,7 +39,7 @@ Napomene:
 - Uz PIC su kondenzatori C4 (VDD) i C6 (AVDD), 100 nF. Uz ESP8266 su C1 (100 µF, elektrolitski), C2 (10 µF) i C3 (100 nF), jer povlači strujne šiljke pri slanju. Uz konektor J6 je C7 (10 µF), na mjestu gdje napon 3.3 V ulazi na ploču.
 - Za sve naponske nivoe treba **provjeriti koliko struje JoyCar daje** (ESP8266 do oko 300 mA vršno), uz stvarno opterećenje.
 - Na JoyCar ploči postoji prekidač ON/OFF koji isključuje cijeli sistem. Napon baterije se može mjeriti preko kontakta P2 (jumper BAT/P2, vidi odjeljak 4.5).
-- Top se puni iz V_BAT. Punjenje velikom strujom može spustiti napon baterije i resetovati PIC, pa se punjenje radi ograničenom strujom i samo kad vozilo stoji (firmver), uz zaštitu pri niskom naponu baterije.
+- Top (kit HU-064A) ima svoje baterije (2 × AA) i **ne napaja se iz V_BAT**. VBAT_TOP na J2 se ne koristi (F1 i JP1 se ne ugrađuju), pa punjenje topa ne opterećuje baterije vozila.
 ---
  
 ## 3. Tabela pinova mikrokontrolera (PIC24FJ64GA702, SOIC-28)
@@ -49,7 +49,7 @@ Raspodjela je usklađena sa datasheetom (tabela funkcija pinova). PIC ima 21 I/O
 | Fizički pin | Port | Funkcija | Smjer | Posebne mogućnosti pina | Napomena |
 |---|---|---|---|---|---|
 | 1 | MCLR | Reset / programiranje | ulaz | | Pull-up R10 (10k), programski konektor J3 (pin 1) |
-| 2 | RA0 | Mjerenje napona kondenzatora topa | ulaz (ADC) | AN0, RP26 | Signal CAP_V sa konektora topa J2 (pin 5) preko djelitelja R5/R7 i zener diode D1 (vrijednosti **TBD**) |
+| 2 | RA0 | Mjerenje napona kondenzatora topa | ulaz (ADC) | AN0, RP26 | Signal CAP_V sa konektora topa J2 (pin 5) preko R5 (1k, serijska zaštita); zener D1 (BZT52C3V3, 3.3 V) štiti ulaz. Djelitelj napona kondenzatora je na strani topa (odjeljak 5), pa se R7 ne ugrađuje |
 | 3 | RA1 | Napon baterije (JoyCar kontakt P2, jumper BAT) | ulaz (ADC) | AN1, RP27 | Sa J5 (pin 6) preko R11 (0 Ω). JoyCar već ima djelitelj napona na P2. Izmjereno: oko 2.6 V pri V_BAT od 6.45 V (ispod 3.3 V), pa se spaja direktno; R12 (mjesto za vlastiti djelitelj) ostaje neugrađen |
 | 4 | RB0 | Programiranje (PGD1) | ulaz/izlaz | AN2, RP0 | Rezervisano za programer |
 | 5 | RB1 | Programiranje (PGC1) | ulaz/izlaz | AN3, RP1 | Rezervisano za programer |
@@ -57,8 +57,8 @@ Raspodjela je usklađena sa datasheetom (tabela funkcija pinova). PIC ima 21 I/O
 | 7 | RB3 | IR Distance Click: EN (uključenje senzora) | izlaz | AN5, RP3, SCL2 | Digitalni izlaz, konektor J1 (pin 4) |
 | 9 | RA2 | LED (status) | izlaz | OSCI | LED D2 preko R9 (1k). Koristi se interni oscilator (FRC), pa je pin slobodan za I/O |
 | 10 | RA3 | Top: punjenje (omogući punjenje) | izlaz | OSCO | Konektor topa J2 (pin 3), pull-down R3 (10k). Samo digitalni izlaz |
-| 11 | RB4 | Top: rezerva | **TBD** | SOSCI, RP4 | Konektor topa J2 (pin 6), TOP_RESERVE |
-| 12 | RA4 | Top: ispaljivanje (okidanje) | izlaz | SOSCO | Konektor topa J2 (pin 4), pull-down R4 (10k), preko izolacije/drivera na topu. Samo digitalni izlaz |
+| 11 | RB4 | Top: rezerva | ne koristi se | SOSCI, RP4 | Konektor topa J2 (pin 6), TOP_RESERVE. Kit topa ga ne koristi, ostaje rezerva |
+| 12 | RA4 | Top: ispaljivanje (okidanje) | izlaz | SOSCO | Konektor topa J2 (pin 4), pull-down R4 (10k). Prekidač za okidanje je na strani topa (odjeljak 5). Samo digitalni izlaz |
 | 14 | RB5 | Dugme START/STOP | ulaz | RP5, 5 V tolerantan | Dugme SW1, pull-up R15 (10k). Prekid INT1 preko RP5 |
 | 15 | RB6 | HC-SR04 #1: TRIG (JoyCar kontakt P8) | izlaz | RP6, 5 V tolerantan | J5 (pin 8) preko serijskog otpornika R18 (1k). Senzor na US zaglavlju JoyCar ploče. Linija je u mirovanju na skoro 5 V (izmjereno), pa R18 ograničava struju u pin |
 | 16 | RB7 | HC-SR04 #1: ECHO (JoyCar kontakt P12) | ulaz | RP7, INT0, 5 V tolerantan | J5 (pin 7) preko serijskog otpornika R13 (1k). Prekid INT0 na ivici signala |
@@ -256,29 +256,58 @@ Napomene:
 - **ECHO signal** sa US zaglavlja (P12) ide u PIC na RB7 preko serijskog otpornika R13 (1 kΩ). Izmjereno: P12 je u mirovanju na 0 V i čip W1 ga aktivno drži na nuli (9 mV i uz otpornik 10 kΩ prema 3.3 V), a pri mjerenju se na njemu pojavljuje impuls. Pull-up otpornik nije potreban. Nivo impulsa nije izmjeren direktno, ali djelitelj napona 1 kΩ / 2 kΩ ga je spustio ispod praga jedinice, što odgovara signalu od oko 3.3 V, a ne 5 V. Zato se na liniju ECHO **ne smije stavljati djelitelj napona**.
 - **TRIG linija** (P8) je sa utaknutim senzorom u mirovanju na skoro 5 V. RB6 je prema dokumentu 5 V tolerantan, ali to nije provjereno u datasheetu (**TBD**), pa je na liniju dodat serijski otpornik R18 (1 kΩ).
 - **Napon baterije (P2):** JoyCar mjeri bateriju preko jumpera BAT/P2. Jumper mora ostati na BAT (ne na servo 2), da bi PIC čitao napon baterije na pinu RA1 (ADC). Izmjereno: oko 2.6 V pri V_BAT od 6.45 V, što je omjer oko 0.4. Napon na P2 pada kako baterije slabe. Na našoj ploči signal ide preko R11 (0 Ω), a R12 ostaje neugrađen.
-- **Dodatni signali iz zaglavlja** (V_BAT, 5V, 3v3, GND) nisu na micro:bit utoru: spajaju se konektorom J6 i žicama na JoyCar zaglavlje (napajanje PIC-a, ESP8266, IR senzora i topa).
+- **Dodatni signali iz zaglavlja** (V_BAT, 5V, 3v3, GND) nisu na micro:bit utoru: spajaju se konektorom J6 i žicama na JoyCar zaglavlje (napajanje PIC-a, ESP8266 i IR senzora; top ima svoje baterije).
 ---
  
-## 5. Konektor za top (rezervisano)
- 
-Top još nije dostupan. Na ploči je predviđen konektor **J2** (pinski konektor 1 × 6) sa sljedećim signalima. Raspored se može promijeniti kad se top dobije.
- 
-| Pin konektora | Signal | Smjer (iz ploče) | Napon |
+## 5. Top (kit HU-064A) i konektor J2
+
+### 5.1 Kit topa
+
+Top je gotov kit **HU-064A**. Na kuli (servo SG90) je samo **kalem sa cijevi**, a pločica kita je na šasiji. Od pločice do kalema idu dvije upredene silikonske žice (oko 0.75 mm²).
+
+| Dio kita | Opis |
+|---|---|
+| Napajanje | vlastite baterije 2 × AA (3 V) preko prekidača K1; top se **ne napaja** iz V_BAT |
+| Pretvarač | jednotranzistorski oscilator (Q2, 9013) sa transformatorom, puni C1 preko diode D1 (1N4148) |
+| Kondenzator | C1, 1000 µF / 100 V |
+| Indikacija | plava LED kad je C1 iznad ~31 V (djelitelj 470k/10k i Q1); crvena LED preko zenera 91 V (pri ovom kitu se ne pali) |
+| Ispaljivanje | taster K2 prazni C1 kroz kalem |
+
+Izmjereno (1.12.2026):
+
+| Veličina | Vrijednost |
+|---|---|
+| Napon baterija kita | 2.9 V |
+| Struja punjenja iz baterija | oko 0.5 A (strujna kliješta) |
+| Napon C1 | ~30 V za 20 s (pali se plava LED), ~40 V za 40 s, najviše **~51 V** nakon 3 min |
+| Energija pri 51 V | ½ · 1000 µF · 51² ≈ 1.3 J |
+| Otpor kalema | 1.5 Ω (bez otpora sondi) |
+| Vršna struja ispaljivanja | najviše ~51 V / 1.5 Ω ≈ **34 A**, kratak impuls |
+| Masa kalema sa cijevi | oko 30 g (SG90 to nosi bez problema) |
+
+Za firmver: radni napon za ispaljivanje je oko **40 V** (punjenje ~40 s); preko ~50 V nema smisla čekati.
+
+### 5.2 Konektor J2
+
+| Pin | Signal | Smjer (iz ploče) | Upotreba |
 |---|---|---|---|
-| 1 | VBAT, napajanje topa (iz zajedničkih baterija, preko osigurača F1 i kratkospojnika JP1) | izlaz | VBAT, oko 4–6.4 V (**TBD** da li se punjač nalazi na ploči ili na topu) |
-| 2 | GND | | |
-| 3 | TOP_CHARGE, omogući punjenje (RA3, pull-down R3) | izlaz | 3.3 V logika |
-| 4 | TOP_FIRE, okidanje (RA4, pull-down R4) | izlaz | 3.3 V logika (preko drivera) |
-| 5 | CAP_V, napon kondenzatora | ulaz | Napon kondenzatora (**TBD**). Na ploči ga djelitelj R5/R7 i zener D1 svode na VCAP_SENSE (0–3.3 V) za RA0 |
-| 6 | TOP_RESERVE, rezerva (RB4) | **TBD** | 3.3 V logika |
- 
+| 1 | VBAT_TOP (preko F1 i JP1) | izlaz | **Ne koristi se.** Top ima svoje baterije, F1 se ne ugrađuje, JP1 se ne stavlja |
+| 2 | GND | | Spaja se na minus C1 kita (zajednička masa za signale) |
+| 3 | TOP_CHARGE (RA3, pull-down R3) | izlaz, 3.3 V logika | Uključuje punjenje kita (prekidač na strani topa) |
+| 4 | TOP_FIRE (RA4, pull-down R4) | izlaz, 3.3 V logika | Okida ispaljivanje (prekidač paralelno sa K2, na strani topa) |
+| 5 | CAP_V | ulaz, najviše ~3.3 V | Napon C1 sa djelitelja **na strani topa** (prijedlog 1 MΩ / 33 kΩ: 51 V → 1.6 V, 100 V → 3.2 V). Na ploči ide preko R5 (1k) na RA0, a zener D1 (BZT52C3V3) štiti ulaz |
+| 6 | TOP_RESERVE (RB4) | | Ne koristi se |
+
+Prilagođenje kita (prekidač za punjenje, prekidač za okidanje paralelno sa K2, dioda preko kalema i djelitelj napona) opisano je u issue-u #59.
+
 Napomene:
-- Napajanje topa se odvaja kratkospojnikom JP1. Test tačke na signalnim linijama topa nisu na šemi (**TBD**).
-- Vrijednost osigurača F1 je **TBD** (zavisi od struje topa).
-- Ako je napon kondenzatora visok, R5, J2 i razmaci na ploči moraju biti predviđeni za taj napon (**TBD**, kad se top dobije).
-- Predvidjeti automatsko pražnjenje kondenzatora (bleeder otpornik). Na šemi ga nema (**TBD**).
+- Struja ispaljivanja (~34 A) teče samo kroz kit: C1 → kalem → prekidač → C1. Kroz kabl J2 idu samo signali.
+- Na J2 ne dolazi visok napon (djelitelj je na strani topa), pa razmaci na našoj ploči nisu kritični.
+- Napon kondenzatora ograničava sam kit (najviše ~51 V), a C1 je predviđen za 100 V.
+- **Pražnjenje:** C1 ostaje napunjen i kad je K1 isključen. Prazni se kroz otpornike kita (R4 + R3 = 480 kΩ) desetinama minuta. Prije rada na kitu ispaliti (K2) i izmjeriti napon na C1 (mora biti ispod 5 V). C1 se ne kratkospaja.
+
 ---
- 
+
 ## 6. I2C
  
 PIC je I2C master na modulu I2C1 (RB8 = SCL1, RB9 = SDA1). Magistrala je zajednička za JoyCar ploču (PWM kontroler i IO ekspander).
@@ -348,18 +377,19 @@ Poruke su tekstualne i završavaju znakom novog reda (`\n`).
  
 Primjeri:
 ```
+[10.1s] WARN  BAT: Baterija ispod 30%
+[10.2s] INFO  NAV: STATE=NAV_SLOW (Baterija < 30%)
 [12.4s] INFO  STATE=TRACK dist=830mm
 [13.1s] INFO  FIRE
 [13.2s] ERROR CAP voltage low
-[15.0s] WARN  BAT: Napon ispod 4.0V, ulazak u FAILSAFE
-[10.2s] INFO  NAV: STATE=NAV_SLOW (Baterija < 30%)
+[15.0s] ERROR BAT: Napon ispod 4.0V, ulazak u FAILSAFE
 ```
  
-| Polje   | Opis                                                        |
-|---------|-------------------------------------------------------------|
-| vrijeme | sekunde od starta, npr. `12.4s`                             |
-| NIVO    | `INFO`, `WARN`, `ERROR`                                     |
-| modul   | Opciono, skraćenica modula (npr. `SYS`, `NAV`, `BAT`, `TUR`)|
-| poruka  | slobodan tekst ili `KLJUČ=vrijednost` parovi                |
+| Polje   | Opis                                                               |
+|---------|--------------------------------------------------------------------|
+| vrijeme | sekunde od starta, npr. `12.4s`                                    |
+| NIVO    | `INFO`, `WARN`, `ERROR`                                            |
+| modul   | Opciono, skraćenica modula (npr. `SYS`, `NAV`, `MOT`, `BAT`, `TUR`)|
+| poruka  | slobodan tekst ili `KLJUČ=vrijednost` parovi                       |
  
 ---
