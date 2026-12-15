@@ -18,7 +18,7 @@ Ova stranica opisuje biblioteke za komponente vozila Vihor, jedinične testove i
 |---|---|
 | Ploča | EasyPIC Fusion v7 (MikroElektronika) |
 | Mikrokontroler | dsPIC33FJ256GP710A |
-| Takt | kristal 8 MHz bez PLL-a: Fosc = 8 MHz, **Fcy = 4 MHz** |
+| Takt | unutrašnji oscilator FRC 7.37 MHz bez PLL-a: Fosc = 7.37 MHz, **Fcy = 3.685 MHz** (isto kao raniji mikroC testovi). Sa kristalom UART na 9600 nije radio, pa frekvencija kristala nije potvrđena. |
 | Razvojno okruženje | MPLAB X IDE |
 | Kompajler | MPLAB **XC-DSC** (za dsPIC). Za ploču Vihor (PIC24FJ64GA702) kasnije XC16 |
 | Programiranje | `.hex` fajl preko **mikroProg Suite** (programator ugrađen na EasyPIC) |
@@ -68,8 +68,10 @@ Slojevi:
 2. MPLAB X → **File → Open Project** → `firmware/vihor.X`.
 3. U projektu je uključen samo jedan test (desni klik na ostale `tests/*.c` → **Exclude file(s) from current configuration**).
 4. **Production → Build Main Project** (čekić). Rezultat: `firmware/vihor.X/dist/default/production/vihor.X.production.hex`.
-5. EasyPIC: USB kabl na programator, uključiti ploču, otvoriti **mikroProg Suite**, izabrati **dsPIC33FJ256GP710A**, **Load** `.hex`, **Write**.
-6. USB kabl na USB UART A, terminal 9600 8N1, posmatrati ispis.
+5. EasyPIC: USB kabl na programator, uključiti ploču, otvoriti **mikroProg Suite**, izabrati **dsPIC33FJ256GP710A**, **Load** `.hex`, **Write**. Poslije novog builda dovoljno je **Reload HEX** pa **Write**.
+6. USB kabl na USB UART A (SW12 prekidači 1 i 2 ON), terminal 9600 8N1 bez kontrole toka (u PuTTY-ju **Connection → Serial → Flow control: None**), posmatrati ispis.
+
+Napomena: ako se mikroProg Suite ne otvara (prozor ostane samo na taskbaru), ugasiti sve njegove procese u Task Manageru i pokrenuti `mikroProg Suite For PIC.exe` direktno iz njegovog instalacionog foldera.
 
 ## Jedinični test osnovnih drajvera
 
@@ -77,13 +79,18 @@ Program: `firmware/tests/test_osnova.c`
 
 | Provjera | Postupak | Očekivano | Rezultat |
 |---|---|---|---|
-| tick | posmatrati LED RB0 | mijenja stanje svakih 500 ms; ispis `t = 10 s`, `t = 20 s`... u korak sa satom | TBD |
-| uart | otkucati znakove u terminalu | svaki znak se vrati (eho), bez gubitaka | TBD |
-| i2c | JoyCar spojen (RG2 → P19, RG3 → P20, GND), poslati `s` | `0x38 0x70` | TBD |
-| i2c bez JoyCar-a | odspojiti JoyCar, poslati `s` | `nijedan uredjaj`, program radi dalje | TBD |
-| adc | RB15 na GND, pa na 3.3V, poslati `a` | ~0 mV, pa ~3300 mV | TBD |
+| tick | posmatrati LED RB0 | mijenja stanje svakih 500 ms; ispis `t = 10 s`, `t = 20 s`... u korak sa satom | OK: LED trepće, `t = 60 s` u korak sa štopericom |
+| uart | otkucati znakove u terminalu | svaki znak se vrati (eho), bez gubitaka | OK: ispis čitljiv, komande `s` i `a` primljene, eho radi |
+| i2c | JoyCar spojen (RG2 → P19, RG3 → P20, GND), poslati `s` | `0x38 0x70` | OK: `0x38 0x60 0x70` (vidi napomenu) |
+| i2c bez JoyCar-a | odspojiti JoyCar, poslati `s` | `nijedan uredjaj`, program radi dalje | OK |
+| adc | RB15 na GND, pa na 3.3V, poslati `a` | ~0 mV, pa ~3300 mV | OK |
 
-Datum testa: TBD · Ploča: EasyPIC Fusion v7 · Izvršio: TBD
+Datum testa: 15.12.2026 · Ploča: EasyPIC Fusion v7 · Izvršio: Luka
+
+Napomene uz test:
+- **Takt:** prvi pokušaj sa kristalom (Fcy 4 MHz) dao je nečitljiv ispis na 9600. Sa FRC oscilatorom (Fcy 3.685 MHz) sve radi, pa je projekat prebačen na FRC.
+- **Adresa 0x60:** pored očekivanih 0x38 i 0x70 javlja se i 0x60. Vjerovatno je to vlastita adresa PWM kontrolera motora, a 0x70 njegova zajednička ("All Call") adresa, koja je kod čipa PCA9633 podrazumijevano 0x70. Oznaka čipa nije provjerena. Upravljanje motorima preko 0x70 radi (raniji test).
+- **Eho:** kontrolni znakovi (npr. ESC) se više ne vraćaju. Kad su se vraćali, PuTTY je na njih odgovarao i nastala je beskonačna petlja znakova.
 
 ## Predložak stranice za komponentu
 
