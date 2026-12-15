@@ -9,7 +9,7 @@ Ova stranica opisuje biblioteke za komponente vozila Vihor, jedinične testove i
 | HC-SR04 | GPIO + tajmer | [HC-SR04](Komponenta-HC-SR04) | u izradi (#67) |
 | IR Distance Click | ADC + GPIO | [IR Distance Click](Komponenta-IR-Distance-Click) | u izradi (#68) |
 | SG90 servo | PWM 50 Hz | [SG90 servo](Komponenta-SG90-servo) | u izradi (#69) |
-| Napon baterije | ADC | [Napon baterije](Komponenta-napon-baterije) | u izradi (#70) |
+| Napon baterije | ADC | [Napon baterije](Komponenta-napon-baterije) | testirano (#70) |
 | Top HU-064A | GPIO + ADC | [Top HU-064A](Komponenta-top-HU-064A) | u izradi (#71) |
 
 ## Razvojna platforma
