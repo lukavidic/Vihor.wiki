@@ -33,7 +33,7 @@ firmware/
 │   ├── board.h/.c      pinovi, takt, konfiguracioni bitovi
 │   ├── tick.h/.c       vrijeme u ms (Timer1, prekid 1 ms)
 │   ├── uart.h/.c       UART1/UART2, prijem i slanje u prekidu (kružni baferi)
-│   ├── i2c.h/.c        I2C1 master sa vremenskim ograničenjem
+│   ├── i2c.h/.c        I2C1 master sa vremenskim ograničenjem i oporavkom magistrale
 │   ├── adc.h/.c        ADC1, 12 bita, mjerenje u mV
 │   └── <komponenta>.h/.c
 ├── tests/              jedinični test za svaku komponentu (svaki ima svoj main)
@@ -59,7 +59,7 @@ Slojevi:
 |---|---|---|
 | tick | `tick_init()`, `tick_ms()`, `tick_elapsed(start, ms)`, `tick_wait_ms(ms)` | `tick_wait_ms` blokira, koristi se samo u testovima |
 | uart | `uart_init(id, baud)`, `uart_getc(id)`, `uart_putc(id, c)`, `uart_puts(id, s)`, `uart_put_u32`, `uart_put_i32`, `uart_put_hex8`, `uart_rx_count`, `uart_rx_overflows`, `uart_tx_idle` | id 1 = ESP-01 (RF2/RF3), id 2 = debug (RF4/RF5); `uart_getc` vraća -1 kad nema znaka |
-| i2c | `i2c_init(hz)`, `i2c_write`, `i2c_read`, `i2c_write_read`, `i2c_probe(addr)` | 7-bitne adrese; greške `I2C_ERR_NACK`, `I2C_ERR_TIMEOUT`, `I2C_ERR_BUS` |
+| i2c | `i2c_init(hz)`, `i2c_write`, `i2c_read`, `i2c_write_read`, `i2c_probe(addr)`, `i2c_bus_clear()` | 7-bitne adrese; greške `I2C_ERR_NACK`, `I2C_ERR_TIMEOUT`, `I2C_ERR_BUS`. Oporavak magistrale (#82): uvijek 9 impulsa na SCL pa STOP (uređaj usred slanja završi bajt i vidi NACK); provjera slobodne magistrale prije svakog START-a; radi se sam u `i2c_init()` i poslije svake greške |
 | adc | `adc_init()`, `adc_enable_pin(ch)`, `adc_read_raw(ch)`, `adc_read_mv(ch)` | referenca AVDD = 3.3 V; `ADC_ERR` ako mjerenje ne završi |
 
 ## Kako se kompajlira i pokreće test
@@ -83,6 +83,9 @@ Program: `firmware/tests/test_osnova.c`
 | uart | otkucati znakove u terminalu | svaki znak se vrati (eho), bez gubitaka | OK: ispis čitljiv, komande `s` i `a` primljene, eho radi |
 | i2c | JoyCar spojen (RG2 → P19, RG3 → P20, GND), poslati `s` | `0x38 0x70` | OK: `0x38 0x60 0x70` (vidi napomenu) |
 | i2c bez JoyCar-a | odspojiti JoyCar, poslati `s` | `nijedan uredjaj`, program radi dalje | OK |
+| i2c oporavak (#82, `test_i2c.c`) | `z` (čitanje prekinuto usred bajta), `l`, pa `s` | `SDA = 0` poslije `z`; `s` sam oporavi magistralu i nađe uređaje | OK (16.12.2026): `SDA = 0`, pa `s` nalazi `0x38 0x60 0x70`, `l` pokazuje `SDA = 1` |
+| i2c oporavak poslije reseta (#82) | `c` (stalno čitanje), RESET na ploči usred čitanja | `s` poslije reseta nalazi uređaje | OK: poslije svakog reseta `s` nalazi `0x38 0x60 0x70` (reset nije pogodio trenutak kad uređaj drži SDA, pa je SDA bio na 1) |
+| i2c oporavak pri pokretanju (#82) | `z`, odmah RESET, pa `s` | pri pokretanju `SDA je bio na 0 ... oslobodjen`; `s` nalazi uređaje | OK: `SDA je bio na 0 (zaglavljena) i oslobodjen`, pa `s` nalazi `0x38 0x60 0x70`. Prva verzija (klikanje dok SDA ne postane 1) ovdje nije prolazila, pa je promijenjena na uvijek 9 impulsa |
 | adc | RB15 na GND, pa na 3.3V, poslati `a` | ~0 mV, pa ~3300 mV | OK |
 
 Datum testa: 15.12.2026 · Ploča: EasyPIC Fusion v7 · Izvršio: Luka
