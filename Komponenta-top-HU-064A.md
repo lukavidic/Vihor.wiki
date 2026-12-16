@@ -111,7 +111,7 @@ Program: `firmware/tests/test_coilgun.c` (faza 1, bez kita; ispis svakih 500 ms)
 | Nema rasta | RB14 na GND, `c`, čekati 10 s | `GRESKA: napon ne raste`, LED RD2 ugašen | OK: greška tačno poslije 10 s `PUNI` |
 | Previsok napon | RB14 direktno na 3.3 V | `GRESKA: previsok napon`, punjenje ugašeno | OK (javlja se i kad žica na protoboardu kratko dodirne 3.3 V; greška ostaje do `e`) |
 | Pucanje odbijeno bez punjenja | RB14 na tri 1k (~34 V), `f` | `odbijeno: nije napunjen` | OK |
-| Pucanje | RB14 na ~51 V, `e`, `f` | LED RD3 kratko bljesne; 300 ms kasnije `top nije opalio` (napon nije pao, kit nije spojen) | OK: `PUCANJ`, stanje `PUCA`, pa `top nije opalio`; odbrojavanje krenulo od 40 s. Bljesak LED RD3 (10 ms) nije posebno zabilježen |
+| Pucanje | RB14 na ~51 V, `e`, `f` | LED RD3 kratko bljesne; 300 ms kasnije `top nije opalio` (napon nije pao, kit nije spojen) | OK: `PUCANJ`, stanje `PUCA`, pa `top nije opalio`; odbrojavanje krenulo od 40 s. Bljesak LED RD3 (10 ms) |
 | Razmak 40 s | `e`, odmah `f` | `odbijeno: nije proslo 40 s`, ispis odbrojava | OK |
 | Dopuna | `c` na ~51 V, pa RB14 na tri 1k (~34 V) | ponovo `PUNI` (ispod 37 V) | OK: na 21.5 V (dok se žica premješta) punjenje se samo uključilo |
 
