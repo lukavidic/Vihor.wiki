@@ -8,7 +8,7 @@ Ova stranica opisuje biblioteke za komponente vozila Vihor, jedinične testove i
 | JoyCar motori (PWM kontroler 0x70) | I2C | [JoyCar motori](Komponenta-JoyCar-motori) | testirano (#66) |
 | HC-SR04 | GPIO + tajmer | [HC-SR04](Komponenta-HC-SR04) | testirano (#67) |
 | IR Distance Click | ADC + GPIO | [IR Distance Click](Komponenta-IR-Distance-Click) | u izradi (#68) |
-| SG90 servo | PWM 50 Hz | [SG90 servo](Komponenta-SG90-servo) | u izradi (#69) |
+| SG90 servo | PWM 50 Hz | [SG90 servo](Komponenta-SG90-servo) | testirano (#69) |
 | Napon baterije | ADC | [Napon baterije](Komponenta-napon-baterije) | testirano (#70) |
 | Top HU-064A | GPIO + ADC | [Top HU-064A](Komponenta-top-HU-064A) | testirano bez kita (#71) |
 
