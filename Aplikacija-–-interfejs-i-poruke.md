@@ -1,0 +1,229 @@
+# Aplikacija: interfejs i format poruka
+
+**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
+**Verzija:** 0.1
+**Svrha:** Dogovor između firmvera vozila (biblioteka za ESP-01, #65) i PC aplikacije (#75): veza, komande, format log poruka i ponašanje pri prekidu veze. Isti format koriste i simulator vozila (#76) i testovi (#77). Svaka promjena formata ide prvo kroz izmjenu ovog dokumenta.
+
+---
+
+## 1. Zašto PC aplikacija, Java + JavaFX i TCP server na PC-u
+
+| Odluka | Razlog |
+|---|---|
+| PC, a ne mobilna aplikacija | Specifikacija traži samo START, STOP i prikaz logova (NFR-08). Na PC-u se logovi lakše prate i čuvaju, a razvoj i testiranje ne traže telefon ni Android/iOS alate. |
+| Java + JavaFX | Radi na Windowsu, Linuxu i macOS-u iz istog koda. Java nam je poznata sa predmeta. JavaFX ima tabelu (`TableView`) za logove, a Maven sa wrapperom (`mvnw`) omogućava pokretanje bez ručne instalacije biblioteka. |
+| PC je TCP server, vozilo je klijent | Sa AT firmverom ESP-01 je klijent najjednostavniji (`AT+CIPSTART`, jedna veza). Za server na ESP-u aplikacija bi morala znati IP vozila, a on se mijenja (DHCP). IP računara je poznat i upisan u `firmware/lib/wifi_secrets.h`. Ovako je već ispitano na EasyPIC-u ([[HW SW interfejs]], 7.0). |
+| TCP, a ne UDP | TCP garantuje redosljed i isporuku, pa se START i STOP ne mogu izgubiti, a prekid veze se može otkriti. |
+
+Cijena ovog rješenja: IP računara mora biti upisan u `firmware/lib/wifi_secrets.h` (zajedno sa SSID-om i lozinkom; fajl nije u repou, naveden je u `.gitignore`), a firewall na računaru mora propustiti port 8084.
+
+---
+
+## 2. Opšta pravila
+
+| Pravilo | Vrijednost |
+|---|---|
+| Veza | TCP, aplikacija sluša na portu **8084** |
+| Kodiranje | Samo ASCII (znakovi 32–126), **bez č, ć, š, đ, ž**. `AT+CIPSEND` broji bajtove, a ovi znakovi u UTF-8 imaju po dva bajta. |
+| Kraj reda | Pošiljalac šalje `\n`. Primalac prihvata i `\n` i `\r\n`, a `\r` ignoriše. |
+| Najveća dužina reda | **100 bajtova** uključujući `\n`. Duži red primalac skraćuje i prijavljuje kao neispravan. |
+| Razdvajanje | Tačno jedan razmak između polja. Vrijednost u `KLJUČ=vrijednost` nema razmaka. |
+| Ključevi | Velika slova, engleski, kratki (`STATE`, `DIST`, `VBAT`). Vrijednosti su brojevi bez jedinica, a jedinica je određena ključem (tabela u 4.3). |
+
+**Propusni opseg.** UART prema ESP-u radi na 9600 baud, što je oko 960 B/s. Zato vozilo ne šalje mjerenja kontinuirano, nego samo:
+- jednu poruku stanja u sekundi (`STAT`, 4.2);
+- događaje kad se nešto promijeni (4.3).
+
+To je oko 100–200 B/s, ispod 20 % kanala.
+
+---
+
+## 3. Komande (aplikacija → vozilo)
+
+| Komanda | Značenje | Odgovor vozila |
+|---|---|---|
+| `START\n` | Pokreće obje mašine stanja | `INFO SYS: CMD=START RES=OK` (ili `RES=IGNORED` ako već radi, `RES=REJECTED` ako ne smije) |
+| `STOP\n` | Zaustavlja motore, razoružava top, obje mašine u IDLE | `INFO SYS: CMD=STOP RES=OK`. STOP se uvijek prihvata, i kad vozilo već miruje. |
+| `PING\n` | Provjera veze, aplikacija je šalje **svake sekunde** | Bez odgovora. Kao potvrda veze služi `STAT` (4.2). |
+
+- Komande se porede tačno, velikim slovima.
+- Na nepoznatu komandu vozilo odgovara sa `WARN SYS: CMD=UNKNOWN` i ništa ne mijenja.
+- START se odbija (`RES=REJECTED REASON=BAT`) dok je baterija u kritičnom stanju (FR-13). Razlog je isti kao kod `FAILSAFE REASON=BAT`.
+
+**Dugme SW1 na ploči** radi isto što i komande, a odgovor ima i `SRC=BTN`. Za komande iz aplikacije je `SRC=APP`, ili se `SRC` izostavlja.
+- STOP sa dugmeta radi uvijek.
+- START sa dugmeta radi samo dok postoji veza sa aplikacijom, jer bez veze vozilo ne smije da vozi (NFR-04).
+
+---
+
+## 4. Poruke (vozilo → aplikacija)
+
+### 4.1 Format reda
+
+```
+[vrijeme s] NIVO MODUL: tijelo\n
+```
+
+| Polje | Pravilo |
+|---|---|
+| vrijeme | Sekunde **od uključenja vozila**, sa tačno jednom decimalom, npr. `[12.4s]`. Ne vraća se na nulu pri START-u, pa se redosljed logova uvijek vidi. Aplikacija uz svaki red bilježi i svoje vrijeme prijema. |
+| NIVO | `INFO`, `WARN` ili `ERROR`, bez dodatnih razmaka (poravnanje radi aplikacija pri prikazu) |
+| MODUL | **Obavezan**, tačno tri slova sa liste ispod |
+| tijelo | Riječi odvojene razmakom: prva je obično naziv događaja (`STAT`, `FIRE`, `LOW`...), a ostalo su `KLJUČ=vrijednost` parovi. Na kraju može doći kratak slobodan tekst (ASCII). |
+
+**Moduli.** Lista odgovara bibliotekama u `firmware/lib/`.
+
+| Modul | Šta pokriva |
+|---|---|
+| `SYS` | Sistem: komande, FAILSAFE, reset, stanje (`STAT`) |
+| `NET` | WiFi i TCP (ESP-01) |
+| `NAV` | Mašina stanja vozila |
+| `MOT` | Motori (JoyCar, I2C) |
+| `OBS` | HC-SR04, senzor prepreka |
+| `TUR` | Mašina stanja mete: kula, servo, IR senzor |
+| `GUN` | Top (coilgun) |
+| `BAT` | Baterija |
+
+**Kako aplikacija čita red.** Šalje se samo tekst, jedan red po poruci, bez posebnog separatora. Polja se prepoznaju po fiksnoj interpunkciji:
+
+```
+[30.0s] WARN BAT: LOW BAT=29 VBAT=5.06
+   |      |   |    |
+   |      |   |    tijelo: sve poslije ": " do kraja reda
+   |      |   modul: tri slova, iza njih ": "
+   |      nivo: iza njega jedan razmak
+   vrijeme: između [ i s]
+```
+
+Aplikacija red dijeli jednim regularnim izrazom:
+
+```
+^\[(\d+\.\d)s\] (INFO|WARN|ERROR) ([A-Z]{3}): (.*)$
+```
+
+- Grupe 1–4 su vrijeme, nivo, modul i tijelo.
+- **Zaglavlje** (vrijeme, nivo, modul) mora imati tačno ovaj oblik, inače je red neispravan (6).
+- **Tijelo** aplikacija ne mora razumjeti: prikaže ga cijelo u koloni "poruka", a za panel stanja izvuče samo ključeve koje poznaje (npr. `BAT=29`). Nepoznati ključevi i moduli se prikazuju normalno i ne prave grešku. Tako nova poruka u firmveru ne traži izmjenu aplikacije.
+
+### 4.2 Poruka stanja `STAT` (svake sekunde)
+
+```
+[57.0s] INFO SYS: STAT MODE=RUN NAV=NAV_CRUISE TUR=SEARCH BAT=72 VBAT=5.82 VCAP=12.3
+```
+
+| Ključ | Vrijednosti |
+|---|---|
+| `MODE` | `IDLE` (čeka START), `RUN`, `FAILSAFE` (zaustavljeno zbog baterije ili veze) |
+| `NAV` | `NAV_IDLE`, `NAV_CRUISE`, `NAV_SLOW`, `NAV_AVOID` |
+| `TUR` | `IDLE`, `SEARCH`, `TRACK`, `AIM`, `FIRE`, `COOLDOWN` |
+| `BAT` | Nivo baterije u % (0–100) |
+| `VBAT` | Napon baterije u V, dvije decimale |
+| `VCAP` | Napon kondenzatora topa u V, jedna decimala |
+
+`STAT` ima dvije uloge:
+- puni panel stanja u aplikaciji (#74);
+- služi kao "otkucaj srca" vozila (5).
+
+U tabeli logova ga aplikacija po defaultu ne prikazuje, da ne zatrpava ostale poruke.
+
+U firmveru `STAT` **ne ide u red za slanje**, nego ima jedno svoje mjesto. Novi `STAT` zamijeni stari ako stari još nije poslan. Tako se `STAT` nikad ne odbacuje zbog punog reda, a uvijek ide najsvježije stanje (7).
+
+### 4.3 Događaji (šalju se samo kad se nešto desi)
+
+| Primjer | Kada |
+|---|---|
+| `[0.8s] INFO SYS: HELLO DEV=VIHOR FW=0.1 CONN=1` | **Prvi red** poslije svakog spajanja. `CONN` broji spajanja od uključenja: 1 znači prvo spajanje, a više od 1 znači ponovno spajanje. |
+| `[0.8s] WARN SYS: RESET CAUSE=WDT` | Poslije HELLO, ako je prethodni reset izazvao watchdog (NFR-05) |
+| `[3.1s] INFO SYS: CMD=START RES=OK` | Odgovor na komandu (3) |
+| `[40.2s] ERROR SYS: FAILSAFE REASON=BAT` | Ulazak u FAILSAFE. `REASON`: `BAT`, `LINK` |
+| `[45.1s] WARN SYS: LOG_DROPPED N=5` | Red za slanje je bio pun, pa je toliko poruka odbačeno (7) |
+| `[3.2s] INFO NAV: STATE=NAV_CRUISE` | Svaka promjena stanja vozila |
+| `[9.7s] INFO NAV: STATE=NAV_SLOW REASON=OBSTACLE DIST=620` | `REASON`: `OBSTACLE`, `BAT`. `DIST` je u mm. |
+| `[10.1s] INFO NAV: STATE=NAV_AVOID DIST=240` | |
+| `[11.0s] INFO TUR: STATE=TRACK DIST=830 ANGLE=-20` | Svaka promjena stanja mete. `DIST` je u mm (IR), `ANGLE` u stepenima od sredine (−90 do 90). |
+| `[14.2s] INFO GUN: CHARGE VCAP=3.1` | Počelo punjenje |
+| `[52.6s] INFO GUN: READY VCAP=40.0` | Napunjen i spreman |
+| `[53.0s] INFO GUN: FIRE VCAP=39.8` | Ispaljivanje |
+| `[60.0s] ERROR GUN: FAULT REASON=NO_RISE` | `REASON`: `NO_RISE`, `TIMEOUT`, `OVERVOLTAGE`, `MISFIRE`, `ADC` (isto kao `coilgun_error_t`) |
+| `[30.0s] WARN BAT: LOW BAT=29 VBAT=5.06` | Ispod 30 % (FR-13), ograničenje PWM na 50 % |
+| `[31.5s] INFO BAT: OK BAT=34` | Upozorenje prestalo (histereza 33 %) |
+| `[40.2s] ERROR BAT: CRITICAL BAT=5 VBAT=3.98` | Kritično (FR-13). Odmah iza ide `SYS: FAILSAFE REASON=BAT`. |
+| `[5.0s] ERROR MOT: I2C_FAIL` | JoyCar ploča ne odgovara |
+| `[5.0s] WARN OBS: NO_ECHO` | HC-SR04 ne vraća ECHO |
+| `[70.4s] INFO NET: LINK_RESTORED DOWN=12.3` | Poslije ponovnog spajanja: koliko je sekundi veza bila prekinuta |
+
+Najduži red, `STAT` sa najdužim vrijednostima, ima oko 96 bajtova, unutar granice od 100.
+
+---
+
+## 5. Tok veze
+
+```
+Aplikacija                                Vozilo
+   | sluša na 8084                          | uključenje, spajanje na WiFi
+   |<---------------- TCP spajanje ---------| (pokušava svakih 5 s dok ne uspije)
+   |<-- HELLO ... CONN=1 -------------------|
+   |<-- STAT ... (svake 1 s) ---------------|
+   |--- PING (svake 1 s) ------------------>|
+   |--- START ----------------------------->|
+   |<-- SYS: CMD=START RES=OK --------------|
+   |<-- NAV/TUR/GUN/BAT događaji -----------|
+   |--- STOP ------------------------------>|
+   |<-- SYS: CMD=STOP RES=OK ---------------|
+```
+
+1. **Aplikacija** se pokreće, sluša na portu 8084 i prikazuje "čeka vozilo". START i STOP su onemogućeni.
+2. **Vozilo** se po uključenju spaja na WiFi, pa otvara TCP vezu prema računaru. Ako ne uspije, pokušava ponovo svakih 5 s. **Bez veze vozilo ostaje u IDLE.**
+3. Prvi red poslije spajanja je `HELLO`, a odmah iza njega `STAT`. Aplikacija prikazuje "spojeno" tek kad stigne `HELLO`. Ako `HELLO` ne stigne za 5 s, aplikacija zatvara vezu, jer se spojio neko drugi.
+4. Aplikacija prima **jedno vozilo**. Ako stigne nova veza dok postoji stara, nova zamjenjuje staru. Ovo pokriva slučaj kad je vozilo već ponovo spojeno, a aplikacija još nije primijetila da je stara veza pukla.
+
+**Prekid veze**
+
+| Strana | Kako otkriva | Šta radi |
+|---|---|---|
+| Vozilo | Ništa ne stigne (ni `PING`) **3 s**, ili ESP javi `CLOSED` / `WIFI DISCONNECT` | Ako radi: **FAILSAFE** (motori stanu, top razoružan, obje mašine u IDLE, NFR-04). Zatim ponovo spajanje. |
+| Aplikacija | Ništa ne stigne (ni `STAT`) **3 s**, ili se socket zatvori | Prikazuje "veza prekinuta", onemogući dugmad, zatvori socket i nastavi da sluša. Log ostaje u tabeli. |
+
+**Ponovno spajanje**
+- Vozilo šalje `HELLO CONN=2` (3, 4...), zatim `ERROR SYS: FAILSAFE REASON=LINK` (ako se desio), `NET: LINK_RESTORED` i `STAT`.
+- **Vozilo ne nastavlja samo od sebe.** Ostaje u IDLE, a operater mora ponovo pritisnuti START.
+- Logovi nastali dok veza ne postoji se ne čuvaju (PIC nema mjesta za bafer). Jedino se pamti razlog FAILSAFE-a.
+
+**Vremena na jednom mjestu**
+
+| Vrijeme | Vrijednost |
+|---|---|
+| Period `PING` (aplikacija) i `STAT` (vozilo) | 1 s |
+| Prekid veze ako ništa ne stigne | 3 s |
+| Čekanje na `HELLO` poslije spajanja | 5 s |
+| Ponovni pokušaj spajanja vozila | 5 s |
+
+---
+
+## 6. Neispravne poruke
+
+**Aplikacija**
+- Red koji ne odgovara regularnom izrazu (4.1) prikazuje kao nivo `?` sa cijelim tekstom i broji ga.
+- Nikad ne prekida vezu niti se ruši zbog neispravnog reda.
+- Red duži od 100 bajtova skraćuje i prikazuje isto tako.
+
+**Vozilo**
+- Nepoznatu komandu prijavljuje sa `CMD=UNKNOWN` (3).
+- Prazne redove ignoriše.
+
+---
+
+## 7. Napomene za biblioteku ESP-01 (#65)
+
+- Podaci stižu kao `+IPD,<n>:<podaci>`. Jedan `+IPD` može sadržati dio reda ili više redova, pa WiFi modul sklapa redove do `\n` i tek tada ih predaje kao komandu.
+- Jedan red loga ide kao jedan `AT+CIPSEND=<n>`. Šalje se tek poslije `>`, a sljedeći red tek poslije `SEND OK`.
+- **Red za slanje**:
+  - `STAT` nije u redu nego ima svoje mjesto (4.2).
+  - Ostale poruke čekaju u redu. Kad je red pun, nova poruka se odbacuje ako je `INFO`. Ako je nova poruka `WARN` ili `ERROR`, umjesto nje se izbaci najstarija `INFO` iz reda.
+  - Ako u redu nema `INFO`, odbacuje se **nova** poruka, a stare ostaju. Prva greška je obično uzrok, a ostale su posljedice, a trenutno stanje ionako stiže preko `STAT`-a.
+  - Vozilo broji odbačene poruke. Čim se oslobodi mjesto, šalje `WARN SYS: LOG_DROPPED N=<broj>`.
+  - Greške se šalju samo kad nastanu, a ne u svakom prolazu petlje, pa se red u normalnom radu ne puni.
+- WiFi modul ne zaustavlja glavnu petlju dok čeka ESP. Svaka AT komanda ima svoj timeout, a ako ESP prestane da odgovara, resetuje se preko `ESP_RST`.
+- `+IPD`, `CLOSED` i `WIFI DISCONNECT` mogu stići u bilo kom trenutku, čak i dok se čeka `>` ili `SEND OK`. Biblioteka ih zato prepoznaje uvijek, a ne samo kad ih očekuje.
+- Vrijeme i naponi se formatiraju cjelobrojno (npr. `%lu.%u` iz `tick` u ms i napona u mV / 0.1 V), bez `float` i `printf("%f")`.
+- `PING` se ne prosljeđuje mašinama stanja. Samo osvježava vrijeme posljednjeg prijema.
