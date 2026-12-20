@@ -1,7 +1,7 @@
 # Specifikacija zahtjeva (Requirements specification)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.13 (nacrt)
+**Verzija:** 0.15 (nacrt)
 **Napomena:** Vrijednosti označene sa **TBD** treba potvrditi sa profesorom ili mjerenjem.
  
 ---
@@ -55,7 +55,7 @@ Vozilo autonomno traži i gađa **pokretnu metu** na suparničkom vozilu istog t
 |---|---|
 | FR-05 | Vozilo traži metu okretanjem kule i detektuje je senzorom na kuli. Ako meta nije u opsegu okretanja kule, vozilo se kreće dok je senzor ne otkrije. |
 | FR-06 | Kada je meta detektovana, kula se okreće dok meta nije u liniji topa. Top i senzor su na kuli u istom smjeru, pa je poravnanje senzora ujedno i poravnanje topa. |
-| FR-12 | Kulu okreće servo motor SG90, a ploča zadaje željeni ugao. Izmjereni opseg servo motora je oko 90°, odnosno oko 45° lijevo i desno od sredine (`hwsw-interface.md`, 3.2). Van tog opsega meta se traži i kretanjem vozila (FR-05). |
+| FR-12 | Kulu okreće servo motor SG90, a ploča zadaje željeni ugao. Izmjereni opseg servo motora je 180°, odnosno 90° lijevo i desno od sredine (`hwsw-interface.md`, 3.2). Van tog opsega meta se traži i kretanjem vozila (FR-05). |
  
 ### 2.4 Elektromagnetski top
 | ID | Zahtjev |
@@ -132,7 +132,7 @@ Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad 
 | ID | Zahtjev |
 |---|---|
 | NFR-07 | **Firmver:** modularan (WiFi, senzori udaljenosti, motori, kula, top, mašine stanja), dokumentovan Doxygen komentarima. |
-| NFR-08 | **Aplikacija:** radi na standardnom PC-u (**TBD**) i prikazuje samo START, STOP i prozor sa logovima. |
+| NFR-08 | **Aplikacija:** radi na standardnom PC-u (**TBD**) i prikazuje START, STOP, osnovno stanje vozila (mod, stanja mašina, baterija) i prozor sa logovima. |
 | NFR-09 | **Održivost:** projekat je u Git repozitoriju, a podešavanja (WiFi, IP, pragovi) u jednoj konfiguracionoj datoteci. |
  
 ### 3.6 Okruženje
@@ -142,16 +142,18 @@ Mašine su nezavisne jer upravljaju različitim dijelovima (motori i kula). Kad 
  
 ---
  
-## 4. Format log poruka (prijedlog)
+## 4. Format log poruka
  
 ```
-[vrijeme s] NIVO modul: poruka
-[12.4s] INFO  STATE=TRACK dist=830mm
-[13.1s] INFO  FIRE
-[13.2s] ERROR CAP voltage low
+[vrijeme s] NIVO MODUL: tijelo
+[11.0s] INFO TUR: STATE=TRACK DIST=830 ANGLE=-20
+[53.0s] INFO GUN: FIRE VCAP=39.8
+[60.0s] ERROR GUN: FAULT REASON=NO_RISE
 ```
  
-Komande aplikacije: `START\n`, `STOP\n`. Poruke se završavaju znakom novog reda.
+Komande aplikacije: `START\n`, `STOP\n` i `PING\n` (provjera veze). Poruke se završavaju znakom novog reda.
+ 
+Tačan format, sve poruke i tok veze su u dokumentu [[Aplikacija za upravljanje borbenim vozilom]].
  
 ---
  
