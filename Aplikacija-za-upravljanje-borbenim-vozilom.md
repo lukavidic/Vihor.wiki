@@ -1,12 +1,17 @@
-# Aplikacija: interfejs i format poruka
+# Aplikacija
 
-**Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.1
-**Svrha:** Dogovor između firmvera vozila (biblioteka za ESP-01, #65) i PC aplikacije (#75): veza, komande, format log poruka i ponašanje pri prekidu veze. Isti format koriste i simulator vozila (#76) i testovi (#77). Svaka promjena formata ide prvo kroz izmjenu ovog dokumenta.
+PC aplikacija (Java + JavaFX) za upravljanje borbenim vozilom: komande START i STOP, prikaz stanja vozila i logova.
+
+- [Interfejs i poruke](#interfejs-i-poruke): konekcija, komande, format log poruka (#73)
+- [Dizajn GUI-ja](#dizajn-gui-ja): izgled prozora i ponašanje po stanjima (#74)
+
+Izvorni dokumenti su u repozitoriju: `docs/architecture/app-interface.md` i `docs/architecture/app-gui.md`.
 
 ---
 
-## 1. Zašto PC aplikacija, Java + JavaFX i TCP server na PC-u
+## Interfejs i poruke
+
+### 1. Zašto PC aplikacija, Java + JavaFX i TCP server na PC-u
 
 | Odluka | Razlog |
 |---|---|
@@ -19,7 +24,7 @@ Cijena ovog rješenja: IP računara mora biti upisan u `firmware/lib/wifi_secret
 
 ---
 
-## 2. Opšta pravila
+### 2. Opšta pravila
 
 | Pravilo | Vrijednost |
 |---|---|
@@ -38,7 +43,7 @@ To je oko 100–200 B/s, ispod 20 % kanala.
 
 ---
 
-## 3. Komande (aplikacija → vozilo)
+### 3. Komande (aplikacija → vozilo)
 
 | Komanda | Značenje | Odgovor vozila |
 |---|---|---|
@@ -56,9 +61,9 @@ To je oko 100–200 B/s, ispod 20 % kanala.
 
 ---
 
-## 4. Poruke (vozilo → aplikacija)
+### 4. Poruke (vozilo → aplikacija)
 
-### 4.1 Format reda
+#### 4.1 Format reda
 
 ```
 [vrijeme s] NIVO MODUL: tijelo\n
@@ -105,7 +110,7 @@ Aplikacija red dijeli jednim regularnim izrazom:
 - **Zaglavlje** (vrijeme, nivo, modul) mora imati tačno ovaj oblik, inače je red neispravan (6).
 - **Tijelo** aplikacija ne mora razumjeti: prikaže ga cijelo u koloni "poruka", a za panel stanja izvuče samo ključeve koje poznaje (npr. `BAT=29`). Nepoznati ključevi i moduli se prikazuju normalno i ne prave grešku. Tako nova poruka u firmveru ne traži izmjenu aplikacije.
 
-### 4.2 Poruka stanja `STAT` (svake sekunde)
+#### 4.2 Poruka stanja `STAT` (svake sekunde)
 
 ```
 [57.0s] INFO SYS: STAT MODE=RUN NAV=NAV_CRUISE TUR=SEARCH BAT=72 VBAT=5.82 VCAP=12.3
@@ -128,7 +133,7 @@ U tabeli logova ga aplikacija po defaultu ne prikazuje, da ne zatrpava ostale po
 
 U firmveru `STAT` **ne ide u red za slanje**, nego ima jedno svoje mjesto. Novi `STAT` zamijeni stari ako stari još nije poslan. Tako se `STAT` nikad ne odbacuje zbog punog reda, a uvijek ide najsvježije stanje (7).
 
-### 4.3 Događaji (šalju se samo kad se nešto desi)
+#### 4.3 Događaji (šalju se samo kad se nešto desi)
 
 | Primjer | Kada |
 |---|---|
@@ -156,7 +161,7 @@ Najduži red, `STAT` sa najdužim vrijednostima, ima oko 96 bajtova, unutar gran
 
 ---
 
-## 5. Tok veze
+### 5. Tok veze
 
 ```
 Aplikacija                                Vozilo
@@ -172,9 +177,9 @@ Aplikacija                                Vozilo
    |<-- SYS: CMD=STOP RES=OK ---------------|
 ```
 
-1. **Aplikacija** se pokreće, sluša na portu 8084 i prikazuje "čeka vozilo". START i STOP su onemogućeni.
+1. **Aplikacija** se pokreće, otvara port 8084 i prikazuje "Konekcija nije uspostavljena". START i STOP su onemogućeni. Izgled i ponašanje ekrana u svakom stanju su u [Dizajn GUI-ja](#dizajn-gui-ja).
 2. **Vozilo** se po uključenju spaja na WiFi, pa otvara TCP vezu prema računaru. Ako ne uspije, pokušava ponovo svakih 5 s. **Bez veze vozilo ostaje u IDLE.**
-3. Prvi red poslije spajanja je `HELLO`, a odmah iza njega `STAT`. Aplikacija prikazuje "spojeno" tek kad stigne `HELLO`. Ako `HELLO` ne stigne za 5 s, aplikacija zatvara vezu, jer se spojio neko drugi.
+3. Prvi red poslije spajanja je `HELLO`, a odmah iza njega `STAT`. Aplikacija prikazuje "Konekcija uspostavljena" tek kad stigne `HELLO`. Ako `HELLO` ne stigne za 5 s, aplikacija zatvara vezu, jer se spojio neko drugi.
 4. Aplikacija prima **jedno vozilo**. Ako stigne nova veza dok postoji stara, nova zamjenjuje staru. Ovo pokriva slučaj kad je vozilo već ponovo spojeno, a aplikacija još nije primijetila da je stara veza pukla.
 
 **Prekid veze**
@@ -182,7 +187,7 @@ Aplikacija                                Vozilo
 | Strana | Kako otkriva | Šta radi |
 |---|---|---|
 | Vozilo | Ništa ne stigne (ni `PING`) **3 s**, ili ESP javi `CLOSED` / `WIFI DISCONNECT` | Ako radi: **FAILSAFE** (motori stanu, top razoružan, obje mašine u IDLE, NFR-04). Zatim ponovo spajanje. |
-| Aplikacija | Ništa ne stigne (ni `STAT`) **3 s**, ili se socket zatvori | Prikazuje "veza prekinuta", onemogući dugmad, zatvori socket i nastavi da sluša. Log ostaje u tabeli. |
+| Aplikacija | Ništa ne stigne (ni `STAT`) **3 s**, ili se socket zatvori | Prikazuje "Konekcija prekinuta", onemogući dugmad, zatvori socket i nastavi da čeka vozilo na portu 8084. Log ostaje u tabeli. |
 
 **Ponovno spajanje**
 - Vozilo šalje `HELLO CONN=2` (3, 4...), zatim `ERROR SYS: FAILSAFE REASON=LINK` (ako se desio), `NET: LINK_RESTORED` i `STAT`.
@@ -200,7 +205,7 @@ Aplikacija                                Vozilo
 
 ---
 
-## 6. Neispravne poruke
+### 6. Neispravne poruke
 
 **Aplikacija**
 - Red koji ne odgovara regularnom izrazu (4.1) prikazuje kao nivo `?` sa cijelim tekstom i broji ga.
@@ -213,7 +218,7 @@ Aplikacija                                Vozilo
 
 ---
 
-## 7. Napomene za biblioteku ESP-01 (#65)
+### 7. Napomene za biblioteku ESP-01 (#65)
 
 - Podaci stižu kao `+IPD,<n>:<podaci>`. Jedan `+IPD` može sadržati dio reda ili više redova, pa WiFi modul sklapa redove do `\n` i tek tada ih predaje kao komandu.
 - Jedan red loga ide kao jedan `AT+CIPSEND=<n>`. Šalje se tek poslije `>`, a sljedeći red tek poslije `SEND OK`.
@@ -227,3 +232,63 @@ Aplikacija                                Vozilo
 - `+IPD`, `CLOSED` i `WIFI DISCONNECT` mogu stići u bilo kom trenutku, čak i dok se čeka `>` ili `SEND OK`. Biblioteka ih zato prepoznaje uvijek, a ne samo kad ih očekuje.
 - Vrijeme i naponi se formatiraju cjelobrojno (npr. `%lu.%u` iz `tick` u ms i napona u mV / 0.1 V), bez `float` i `printf("%f")`.
 - `PING` se ne prosljeđuje mašinama stanja. Samo osvježava vrijeme posljednjeg prijema.
+
+---
+
+## Dizajn GUI-ja
+
+### 1. Prozor
+
+- **Traka statusa:** lampica i stanje konekcije, IP vozila, verzija firmvera i `CONN` iz `HELLO`, broj neispravnih redova.
+- **START i STOP:** STOP šalje komandu **odmah, bez potvrde**, i radi i na taster SPACE.
+- **Panel stanja:** Mod, stanja mašina (NAV, TUR), baterija i napon topa, iz poruke `STAT` (svake 1 s). Baterija je zelena od 30 %, žuta ispod 30 %, crvena na 5 % i niže.
+- **Filter:** INFO, WARN, ERROR i STAT (STAT je po defaultu sakriven), auto-skrol, Obriši i Sačuvaj log.
+- **Tabela logova:** vrijeme vozila, vrijeme prijema, nivo, modul, poruka. WARN redovi su žuti, ERROR crveni, a neispravni redovi imaju nivo `?`.
+
+Izvorni fajl skica: [app-gui.drawio](https://github.com/lukavidic/Vihor/blob/dev/docs/resources/app-gui.drawio).
+
+### 2. Stanja i ponašanje
+
+#### Konekcija nije uspostavljena
+
+![Konekcija nije uspostavljena](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/app-gui-1-nije-uspostavljena.png)
+
+- Stanje po pokretanju aplikacije. Aplikacija čeka vozilo na portu 8084.
+- **START i STOP su onemogućeni.** Panel stanja je prazan.
+- Kad se vozilo spoji i pošalje `HELLO`, prelazi se u "Konekcija uspostavljena".
+
+#### Konekcija uspostavljena – čeka START
+
+![Konekcija uspostavljena – čeka START](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/app-gui-2-ceka-start.png)
+
+- Vozilo je spojeno i miruje (Mod `IDLE` ili `FAILSAFE`).
+- **START i STOP su omogućeni.** Dok ne stigne odgovor na START, START je onemogućen, da se ne pošalje dva puta.
+- Ako vozilo odbije START (npr. zbog baterije), odgovor se vidi u logu.
+
+#### Konekcija uspostavljena – vozi
+
+![Konekcija uspostavljena – vozi](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/app-gui-3-vozi.png)
+
+- Vozilo radi (Mod `RUN`).
+- **STOP je omogućen, START nije.**
+- Kad Mod pređe u `IDLE` ili `FAILSAFE`, vraća se u "čeka START".
+
+#### Konekcija prekinuta
+
+![Konekcija prekinuta](https://raw.githubusercontent.com/lukavidic/Vihor/dev/docs/resources/app-gui-4-prekinuta.png)
+
+- Nastaje kad 3 s ne stigne nijedna poruka ili se socket zatvori.
+- **START i STOP su onemogućeni.** Vozilo samo staje (FAILSAFE, NFR-04).
+- Panel pokazuje zadnje poznato stanje, posivljeno. Log ostaje, a aplikacija dodaje red `APP` o prekidu.
+- Kad vozilo ponovo pošalje `HELLO`, prelazi se u "čeka START". Vozilo ne nastavlja samo, START treba ponovo pritisnuti.
+
+#### Pregled
+
+| Stanje | START | STOP |
+|---|---|---|
+| Konekcija nije uspostavljena | — | — |
+| Konekcija uspostavljena | da | da |
+| Konekcija uspostavljena | — | da |
+| Konekcija prekinuta | — | — |
+
+Filter, Obriši i Sačuvaj log rade u svim stanjima.
