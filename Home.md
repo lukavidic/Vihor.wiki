@@ -12,6 +12,6 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Vozilo na J
 - [[Električna šema]]
 - [[PCB]]
 - [[Komponente]]
-- [[Aplikacija – interfejs i poruke]]
+- [[Aplikacija za upravljanje borbenim vozilom]]
 
 Izvorni fajlovi su u repozitoriju, u folderu `docs/`.
