@@ -3,7 +3,7 @@
 
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
 
-**Verzija:** 0.3
+**Verzija:** 0.4
 
 ## 1. Uvod
 
@@ -149,28 +149,33 @@ Komunikacija između PC aplikacije i vozila odvija se preko WiFi mreže koriste�
 
 1. **WiFi:** ESP8266 u Station modu, spaja se na mrežu preko AT komandi.
 2. **UART:** PIC ↔ ESP8266, 9600 baud, 8N1 (koristi AT komande za inicijalizaciju).
-3. **TCP:** Vozilo je TCP klijent, PC Aplikacija je TCP server. 
+3. **TCP:** Vozilo je TCP klijent, PC Aplikacija je TCP server, port 8084.
+
+Tačan format svih poruka, lista modula, primjeri i tok veze su u dokumentu [[Aplikacija za upravljanje borbenim vozilom]]. Ovdje je sažetak.
 
 ### 5.2 Komande (Aplikacija → Vozilo)
 
-Poruke su tekstualne, ASCII kodirane, i završavaju znakom novog reda (`\n`).
+Poruke su tekstualne, samo ASCII, završavaju znakom novog reda (`\n`) i imaju najviše 100 bajtova.
 
-| Komanda | Značenje | Očekivani odgovor vozila |
+| Komanda | Značenje | Odgovor vozila |
 | :--- | :--- | :--- |
-| `START\n` | Pokreće obje mašine stanja. | `[0.0s] INFO SYS: START received` |
-| `STOP\n` | Zaustavlja vozilo, razoružava top, vraća u IDLE. | `[0.0s] INFO SYS: STOP received` |
+| `START\n` | Pokreće obje mašine stanja. | `[3.1s] INFO SYS: CMD=START RES=OK` (ili `RES=IGNORED` / `RES=REJECTED`) |
+| `STOP\n` | Zaustavlja vozilo, razoružava top, vraća u IDLE. | `[9.4s] INFO SYS: CMD=STOP RES=OK` |
+| `PING\n` | Provjera veze, aplikacija je šalje svake sekunde. | Bez odgovora |
 
 ### 5.3 Log poruke (Vozilo → Aplikacija)
 
 Format log poruka je strogo definisan radi lakšeg parsiranja na strani aplikacije.
 
-**Format:** `[vrijeme_s] NIVO modul: poruka\n`
+**Format:** `[vrijeme s] NIVO MODUL: tijelo\n`, npr. `[30.0s] WARN BAT: LOW BAT=29 VBAT=5.06`
 
 **Definicija polja:**
-1. **vrijeme_s:** Float, sekunde od zadnje START komande (npr. `12.4s`).
+1. **vrijeme:** Sekunde od uključenja vozila, sa jednom decimalom (npr. `12.4s`).
 2. **NIVO:** `INFO`, `WARN`, `ERROR`.
    - `INFO`: Normalne informacije o stanju sistema (promjena stanja, detekcija mete, ispaljivanje).
    - `WARN`: Upozorenja koja zahtijevaju pažnju ali ne zaustavljaju sistem (npr. niska baterija < 30%).
-   - `ERROR`: Kritične greške koje aktiviraju failsafe (npr. nivo baterije 5% ili niže, napon ispod 4.0 V, gubitak WiFi veze, greška u komunikaciji sa senzorom).
-4. **modul:** Opciono, skraćenica modula (npr. `SYS`, `NAV`, `MOT`,`BAT`, `TUR`).
-5. **poruka:** Slobodan tekst ili `KLJUČ=vrijednost` parovi.
+   - `ERROR`: Greške zbog kojih dio sistema ne radi (npr. top se ne puni, JoyCar ploča ne odgovara). Ulazak u FAILSAFE (nivo baterije 5% ili niže, napon ispod 4.0 V, gubitak WiFi veze) uvijek se prijavljuje kao `ERROR`.
+3. **MODUL:** Obavezan, tri slova: `SYS`, `NET`, `NAV`, `MOT`, `OBS`, `TUR`, `GUN`, `BAT`.
+4. **tijelo:** Naziv događaja i `KLJUČ=vrijednost` parovi (npr. `STATE=TRACK DIST=830`).
+
+Vozilo svake sekunde šalje i poruku stanja `STAT` (stanja obje mašine, baterija, napon kondenzatora), koja aplikaciji služi i kao potvrda da je veza živa. Ako vozilo 3 s ne primi ništa od aplikacije, ulazi u FAILSAFE.
