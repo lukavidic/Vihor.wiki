@@ -1,7 +1,7 @@
 # Interfejs sistema (HW/SW)
  
 **Projekat:** Autonomna mobilna platforma sa integrisanim elektromagnetskim topom
-**Verzija:** 0.25 (nacrt)
+**Verzija:** 0.28 (nacrt)
 **Svrha:** Zajednički dogovor hardverskog i softverskog tima: napajanje, pinovi mikrokontrolera, konektori i komunikacioni protokol. Svaka promjena pinova ili protokola ide prvo kroz izmjenu ovog dokumenta, uz saglasnost oba tima.
  
 Vrijednosti označene sa **TBD** treba potvrditi (profesor, JoyCar dokumentacija, datasheet).
@@ -16,7 +16,7 @@ Vrijednosti označene sa **TBD** treba potvrditi (profesor, JoyCar dokumentacija
 | WiFi modul | ESP8266 (ESP-01), AT komande preko UART-a | Potvrđeno i ispitano (AT firmver 1.7.4, 9600 baud) |
 | Senzor za prepreke | HC-SR04 (ultrazvučni) | Potvrđeno |
 | Senzor za metu | IR Distance Click (MikroE, Sharp GP2Y0A60SZ0F, analogni izlaz). Po datasheetu 10–150 cm, izmjereno pouzdano otkrivanje do oko 80 cm (odjeljak 3.1) | Potvrđeno i ispitano |
-| Kula | Okretna kula sa servo motorom SG90, na JoyCar izlazu Servo 1 (kontakt P1). Na kuli su kalem topa sa cijevi, senzor za metu i meta | Potvrđeno. Izmjereni opseg oko 90° (odjeljak 3.2); granica napona SG90 **TBD** |
+| Kula | Okretna kula sa servo motorom SG90, na JoyCar izlazu Servo 1 (kontakt P1). Na kuli su kalem topa sa cijevi, senzor za metu i meta | Potvrđeno. Izmjereni opseg 180° (odjeljak 3.2); granica napona SG90 **TBD** |
 | Motori | JoyCar, sa JoyCar pločom koja sadrži PWM kontroler | Potvrđeno |
 | Napajanje | 4 × 1.5 V AA baterije, naponi 3v3, 5V i V_BAT sa zaglavlja JoyCar ploče | Potvrđeno |
 | Top | Kit HU-064A: kalem sa cijevi na kuli, pločica kita (pretvarač, C1 1000 µF) na šasiji, vlastite baterije 2 × AA | Potvrđeno i ispitano (odjeljak 5) |
@@ -101,12 +101,12 @@ Povezivanje na PIC (konektor **J1**: 1 +3.3V, 2 GND, 3 IR_OUT, 4 IR_EN):
 
 **Pinovi na pločici** (mikroBUS raspored): OUT je na mjestu pina AN, a EN na mjestu pina RST. Na istoj strani su još 3.3V i GND, a na drugoj strani 5V i GND. Ostali pinovi su nespojeni (NC).
  
-**Izmjereno** (napajanje 3.3 V, ravna svijetla površina ispred senzora, napon na OUT mjeren multimetrom):
+**Izmjereno** (napajanje 3.3 V, ravna svijetla površina ispred senzora, napon na OUT mjeren multimetrom; 3 cm i 5 cm izmjereno ponovo 17.12.2026 preko ADC-a, test `test_target.c`):
  
 | Udaljenost | Napon na OUT |
 |---|---|
-| 3 cm | 2.0 V |
-| 5 cm | 1.8 V |
+| 3 cm | 1.75 V |
+| 5 cm | 2.25 V |
 | 10 cm | 1.63 V |
 | 20 cm | 0.95 V |
 | 30 cm | 0.70 V |
@@ -115,8 +115,8 @@ Povezivanje na PIC (konektor **J1**: 1 +3.3V, 2 GND, 3 IR_OUT, 4 IR_EN):
 | 100 cm | 0.24 V |
 | prazan prostor | ispod 0.2 V |
  
-- Senzor radi na 3.3 V. Najveći izmjereni napon je 2.0 V, pa izlaz ne prelazi 3.3 V.
-- Napon raste sve do 3 cm, pa bliska meta ne može izgledati kao daleka.
+- Senzor radi na 3.3 V. Najveći izmjereni napon je 2.25 V (na 5 cm), pa izlaz ne prelazi 3.3 V.
+- Napon je najveći na oko 5 cm, a bliže od toga opet opada. Meta bliža od 5 cm zato se očitava kao 5–10 cm (na 3 cm oko 9 cm), ali ne kao daleka; ispod 3 cm nije mjereno. To je ispod opsega iz datasheeta (od 10 cm), pa za praćenje mete ne smeta.
 - Na 1 m signal je blizu vrijednosti za prazan prostor. Pouzdano otkrivanje mete je do oko 80 cm, a praćenje do oko 50 cm.
 - Prag "meta postoji" i kalibraciona tabela određuju se sa stvarnom metom (**TBD**), jer tamna ili kosa površina daje manji napon.
 - **Pin EN:** nespojen stoji na oko 2.8 V i senzor tada radi. Kad se spusti na GND (preko 1 kΩ), izlaz OUT pada na 0 V. Senzor se dakle uključuje jedinicom na RB3, a isključuje nulom.
@@ -127,11 +127,11 @@ Ispitano sa EasyPIC pločom: signal od 3.3 V direktno sa pina mikrokontrolera, n
 | Provjera | Rezultat |
 |---|---|
 | Reaguje li servo na signal od 3.3 V | Da |
-| Ukupan ugao za impulse od 0.5 do 2.5 ms | Oko 90° (procjena odoka) |
+| Ukupan ugao za impulse od 0.5 do 2.5 ms | 180° (17.12.2026, EasyPIC, krajevi na istoj liniji, sredina pod pravim uglom) |
 | Sredina | Impuls od 1.5 ms |
  
 - PIC može upravljati servom direktno sa RB14, bez pretvarača nivoa.
-- Ukupan ugao od oko 90° znači da kula može pretražiti oko 45° lijevo i desno od sredine. Van tog ugla vozilo traži metu kretanjem (zahtjev FR-05).
+- Ukupan ugao od 180° znači da kula može pretražiti do 90° lijevo i desno od sredine. Koliko od toga kula stvarno smije koristiti (kablovi, dijelovi vozila) provjerava se na vozilu. Van tog ugla vozilo traži metu kretanjem (zahtjev FR-05).
 - **Struja** (strujna kliješta, žica provučena 4 puta, bez opterećenja, napajanje 5 V): u mirovanju ispod rezolucije instrumenta, u pokretu oko 12 do 25 mA prosječno. Kliješta pokazuju prosjek i neprecizna su na malim strujama, pa vršna struja pri pokretanju i struja pod opterećenjem nisu izmjerene (**TBD**).
 - Rad na 6.4 V (zaglavlje Servo 1) nije ispitan (**TBD**).
 ---
@@ -359,37 +359,16 @@ Ispitivanje na našoj ploči i sa PIC24FJ64GA702 ostaje za prototip.
 - **WiFi:** ESP8266 u station modu, spaja se na mrežu preko AT komandi (`AT+CWMODE=1`, `AT+CWJAP`).
 - **UART:** PIC ↔ ESP8266, **9600 baud**, 8N1. Brzina 115200 nije upotrebljiva na taktu od 8 MHz: odstupanje je oko 3.5 % i modul tada ne razumije komande (ispitano).
 - **Debug UART:** RB11 (DEBUG_TX), UART2 preko PPS-a, na konektoru J4; samo slanje sa PIC-a, brzina **TBD**.
-- **TCP:** vozilo je **klijent**, aplikacija na računaru je **server** (port **TBD**, u testu 8084).
-- SSID, lozinka i IP adresa računara čuvaju se u konfiguracionoj datoteci (`config.h`), a ne u ovom dokumentu.
-### 7.2 Komande (aplikacija → vozilo)
-Poruke su tekstualne i završavaju znakom novog reda (`\n`).
- 
-| Komanda | Značenje |
-|---|---|
-| `START\n` | Pokreće obje mašine stanja |
-| `STOP\n` | Zaustavlja vozilo, razoružava top, vraća mašine u IDLE |
- 
-### 7.3 Log poruke (vozilo → aplikacija)
- 
-```
-[vrijeme s] NIVO modul: poruka\n
-```
- 
-Primjeri:
-```
-[10.1s] WARN  BAT: Baterija ispod 30%
-[10.2s] INFO  NAV: STATE=NAV_SLOW (Baterija < 30%)
-[12.4s] INFO  STATE=TRACK dist=830mm
-[13.1s] INFO  FIRE
-[13.2s] ERROR CAP voltage low
-[15.0s] ERROR BAT: Napon ispod 4.0V, ulazak u FAILSAFE
-```
- 
-| Polje   | Opis                                                               |
-|---------|--------------------------------------------------------------------|
-| vrijeme | sekunde od starta, npr. `12.4s`                                    |
-| NIVO    | `INFO`, `WARN`, `ERROR`                                            |
-| modul   | Opciono, skraćenica modula (npr. `SYS`, `NAV`, `MOT`, `BAT`, `TUR`)|
-| poruka  | slobodan tekst ili `KLJUČ=vrijednost` parovi                       |
+- **TCP:** vozilo je **klijent**, aplikacija na računaru je **server**, port **8084**.
+- SSID, lozinka i IP adresa računara čuvaju se u fajlu `firmware/lib/wifi_secrets.h`, a ne u ovom dokumentu. Fajl nije u repou (naveden je u `firmware/.gitignore`).
+### 7.2 Komande i log poruke
+
+Tačan format je u posebnom dokumentu [[Aplikacija za upravljanje borbenim vozilom]]: komande, format reda, lista modula, sve poruke sa primjerima, tok veze i prekid veze. Ovdje je samo sažetak.
+
+- Poruke su tekstualne, samo ASCII, jedan red po poruci, završavaju sa `\n`, najviše 100 bajtova.
+- **Komande (aplikacija → vozilo):** `START`, `STOP` i `PING` (provjera veze, svake sekunde).
+- **Log poruke (vozilo → aplikacija):** `[vrijeme s] NIVO MODUL: tijelo`, npr. `[30.0s] WARN BAT: LOW BAT=29 VBAT=5.06`. Vrijeme je od uključenja vozila, a modul je obavezan.
+- **Stanje vozila** stiže svake sekunde (`STAT`).
+- **Prekid veze:** ako vozilo 3 s ne primi ništa od aplikacije, ulazi u FAILSAFE (NFR-04) i ponovo se spaja. Nastavlja tek na novi START.
  
 ---
