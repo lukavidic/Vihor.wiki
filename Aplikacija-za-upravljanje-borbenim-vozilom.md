@@ -371,3 +371,19 @@ Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3
 | 21 | Slaba baterija dok vozi (`w`) | `WARN BAT: LOW` i `NAV: STATE=NAV_SLOW REASON=BAT` | ✅ Prošlo | 21.12.2026 |
 | 22 | STOP dok vozi | `CMD=STOP RES=OK`, pa `NAV_IDLE` i `TUR IDLE`, Mod IDLE | ✅ Prošlo | 21.12.2026 |
 
+### 3. Test sa pravim vozilom (ESP-01)
+
+Ploča EasyPIC Fusion v7 sa JoyCar-om (motori, HC-SR04, baterija), servom, IR Distance Click-om i ESP-01 (biblioteka iz #65), program `firmware/tests/demo_misija.c` (#95). Aplikacija na Windowsu 11, ista WiFi mreža (2.4 GHz).
+
+| # | Slučaj | Očekivano | Rezultat | Datum |
+|---|---|---|---|---|
+| 1 | Spajanje vozila preko WiFi-ja | HELLO CONN=1, status „Konekcija uspostavljena“, IP ploče i FW 0.1 | ✅ Prošlo | 21.12.2026 |
+| 2 | STAT svake sekunde | Panel prati MODE, NAV, TUR i stvarni napon baterije (VBAT) | ✅ Prošlo | 21.12.2026 |
+| 3 | START iz aplikacije | `CMD=START RES=OK`, NAV_CRUISE, SEARCH, motori se vrte | ✅ Prošlo | 21.12.2026 |
+| 4 | Prepreka (HC-SR04) | `NAV_SLOW REASON=OBSTACLE DIST=...` u logu i panelu | ✅ Prošlo | 21.12.2026 |
+| 5 | Meta (IR + servo) | `TUR: TRACK → AIM → FIRE → COOLDOWN` | ✅ Prošlo | 21.12.2026 |
+| 6 | STOP i SPACE | `CMD=STOP RES=OK`, motori stanu | ✅ Prošlo | 21.12.2026 |
+| 7 | Reset ploče dok radi | Aplikacija za 3 s javi prekid, ploča se sama ponovo spoji (HELLO CONN=1) | ✅ Prošlo | 21.12.2026 |
+| 8 | Prekid WiFi-ja dok ploča radi | HELLO CONN=2, `FAILSAFE REASON=LINK`, `LINK_RESTORED` | TBD (nije testirano) | |
+
+Napomena: reset u slučaju 7 izazvao je pad napona (`reset: BOR`) kad je servo, napajan sa EasyPIC-a, naglo trznuo. Zato je u demu trzaj isključen (`FIRE_KICK_DEG 0`).
