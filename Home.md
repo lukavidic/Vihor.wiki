@@ -32,7 +32,6 @@ Dokumentacija je složena po sprintovima (milestone na GitHubu). Izvorni fajlovi
   - [SG90 servo](Komponenta-SG90-servo)
   - [Napon baterije](Komponenta-napon-baterije)
   - [Top HU-064A](Komponenta-top-HU-064A)
-- [Šablon komponente](Šablon-komponente)
 
 ## Aplikacija
 
