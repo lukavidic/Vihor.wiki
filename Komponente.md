@@ -67,9 +67,10 @@ Slojevi:
 1. Instalirati **MPLAB X IDE** i kompajler **XC-DSC** (besplatna licenca).
 2. MPLAB X → **File → Open Project** → `firmware/vihor.X`.
 3. U projektu je uključen samo jedan test (desni klik na ostale `tests/*.c` → **Exclude file(s) from current configuration**).
-4. **Production → Build Main Project** (čekić). Rezultat: `firmware/vihor.X/dist/default/production/vihor.X.production.hex`.
-5. EasyPIC: USB kabl na programator, uključiti ploču, otvoriti **mikroProg Suite**, izabrati **dsPIC33FJ256GP710A**, **Load** `.hex`, **Write**. Poslije novog builda dovoljno je **Reload HEX** pa **Write**.
-6. USB kabl na USB UART A (SW12 prekidači 1 i 2 ON), terminal 9600 8N1 bez kontrole toka (u PuTTY-ju **Connection → Serial → Flow control: None**), posmatrati ispis.
+4. **WiFi podaci (jednom, prije prvog builda):** kopirati `firmware/lib/wifi_secrets.example.h` u `firmware/lib/wifi_secrets.h` i upisati ime mreže (2.4 GHz), lozinku i IP računara (`ipconfig`). Fajl je u `.gitignore` i **ne ide u repo**. Bez njega `test_wifi.c` ne može da se prevede.
+5. **Production → Build Main Project** (čekić). Rezultat: `firmware/vihor.X/dist/default/production/vihor.X.production.hex`.
+6. EasyPIC: USB kabl na programator, uključiti ploču, otvoriti **mikroProg Suite**, izabrati **dsPIC33FJ256GP710A**, **Load** `.hex`, **Write**. Poslije novog builda dovoljno je **Reload HEX** pa **Write**.
+7. USB kabl na USB UART A (SW12 prekidači 1 i 2 ON), terminal 9600 8N1 bez kontrole toka (u PuTTY-ju **Connection → Serial → Flow control: None**), posmatrati ispis.
 
 Napomena: ako se mikroProg Suite ne otvara (prozor ostane samo na taskbaru), ugasiti sve njegove procese u Task Manageru i pokrenuti `mikroProg Suite For PIC.exe` direktno iz njegovog instalacionog foldera.
 
