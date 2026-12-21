@@ -4,7 +4,7 @@ Ova stranica opisuje biblioteke za komponente vozila Vihor, jedinične testove i
 
 | Komponenta | Interfejs prema MCU | Stranica | Stanje |
 |---|---|---|---|
-| ESP-01 (ESP8266) | UART, AT komande | [ESP-01](Komponenta-ESP-01) | u izradi (#65) |
+| ESP-01 (ESP8266) | UART, AT komande | [ESP-01](Komponenta-ESP-01) | testirano (#65) |
 | JoyCar motori (PWM kontroler 0x70) | I2C | [JoyCar motori](Komponenta-JoyCar-motori) | testirano (#66) |
 | HC-SR04 | GPIO + tajmer | [HC-SR04](Komponenta-HC-SR04) | testirano (#67) |
 | IR Distance Click | ADC + GPIO | [IR Distance Click](Komponenta-IR-Distance-Click) | testirano (#68) |
