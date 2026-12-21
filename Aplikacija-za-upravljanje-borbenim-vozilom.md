@@ -292,3 +292,31 @@ Izvorni fajl skica: [app-gui.drawio](https://github.com/lukavidic/Vihor/blob/dev
 | Konekcija prekinuta | — | — |
 
 Filter, Obriši i Sačuvaj log rade u svim stanjima.
+
+
+## Testiranje
+
+### 1. Test sa simulatorom
+
+Aplikacija je pokrenuta sa `./mvnw javafx:run` iz foldera `app`, a vozilo je glumio `app/tools/lazno_vozilo.py` na istom računaru (127.0.0.1:8084).
+
+Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3 
+
+| # | Slučaj | Očekivano | Rezultat | Datum |
+|---|---|---|---|---|
+| 1 | Spajanje vozila | HELLO stiže, status „Konekcija uspostavljena“, prikazani FW i CONN=1 | ✅ Prošlo | 21.12.2026 |
+| 2 | START | `CMD=START RES=OK`, mod RUN, NAV_CRUISE i SEARCH, START onemogućen, STOP aktivan | ✅ Prošlo | 21.12.2026 |
+| 3 | STOP | `CMD=STOP RES=OK`, mod IDLE | ✅ Prošlo | 21.12.2026 |
+| 4 | Log INFO | INFO redovi (SYS, NAV, TUR) prikazani normalno | ✅ Prošlo | 21.12.2026 |
+| 5 | Log WARN (`w`) | `LOW BAT` prikazan žutim redom | ✅ Prošlo | 21.12.2026 |
+| 6 | Log ERROR (`e`) | `FAULT REASON=NO_RISE` prikazan crvenim redom | ✅ Prošlo | 21.12.2026 |
+| 7 | Pad baterije (`b`) | Baterija i VBAT se ažuriraju u prikazu | ✅ Prošlo | 21.12.2026 |
+| 8 | Prekid veze (`p`) | Nakon 3 s bez poruka aplikacija prekida vezu i upisuje WARN APP | ✅ Prošlo | 21.12.2026 |
+| 9 | Ponovno spajanje | HELLO CONN=2, `FAILSAFE REASON=LINK`, `LINK_RESTORED`, status ponovo zelen | ✅ Prošlo | 21.12.2026 |
+| 10 | Kritična baterija (`f`) | `CRITICAL`, `FAILSAFE REASON=BAT`, mod FAILSAFE | ✅ Prošlo | 21.12.2026 |
+| 11 | Neispravna poruka (`n`) | Red prikazan sa nivoom `?`, brojač „Neispravnih redova“ = 1, veza ostaje | ✅ Prošlo | 21.12.2026 |
+| 12 | Spori start (`s`) | STAT kasni 2 s poslije START-a, veza se ne prekida, mod prelazi u RUN | ✅ Prošlo | 21.12.2026 |
+| 13 | Vozilo zatvara vezu (`q`) | „Konekcija prekinuta, čeka ponovnu konekciju“, dugmad onemogućena, prikazano zadnje poznato stanje | ✅ Prošlo | 21.12.2026 |
+| 14 | STOP na tipku SPACE | Razmak u modu RUN šalje STOP: `CMD=STOP RES=OK`, mod IDLE | ✅ Prošlo | 21.12.2026 |
+| 15 | START u FAILSAFE (veza aktivna) | `CMD=START RES=REJECTED REASON=BAT`, mod ostaje FAILSAFE, START ponovo dostupan | ✅ Prošlo | 21.12.2026 |
+
