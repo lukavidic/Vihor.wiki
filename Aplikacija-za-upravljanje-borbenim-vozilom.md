@@ -344,7 +344,7 @@ U aplikaciji probati i START, STOP (i SPACE), filtere nivoa i STAT, Obriši i Sa
 
 Aplikacija je pokrenuta sa `./mvnw javafx:run` iz foldera `app`, a vozilo je glumio `app/tools/lazno_vozilo.py` na istom računaru (127.0.0.1:8084).
 
-Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3 · Izvršila: 
+Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3 
 
 | # | Slučaj | Očekivano | Rezultat | Datum |
 |---|---|---|---|---|
