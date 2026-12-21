@@ -295,13 +295,56 @@ Izvorni fajl skica: [app-gui.drawio](https://github.com/lukavidic/Vihor/blob/dev
 Filter, Obriši i Sačuvaj log rade u svim stanjima.
 
 
+---
+
 ## Testiranje
 
-### 1. Test sa simulatorom
+### 1. Testiranje bez vozila
+
+Aplikacija se može testirati bez vozila, pomoću lažnog vozila `app/tools/lazno_vozilo.py` (Python 3.8+, bez dodatnih paketa). Skripta se spaja na aplikaciju kao pravo vozilo i šalje iste poruke kao firmver (`docs/architecture/app-interface.md`): HELLO, STAT svake sekunde, odgovore na START i STOP i događaje svih modula.
+
+**Pokretanje** (iz foldera `app`, u dva terminala):
+
+| | Linux / macOS | Windows |
+|---|---|---|
+| 1. Aplikacija | `./mvnw javafx:run` | `.\mvnw.cmd javafx:run` |
+| 2. Lažno vozilo | `python3 tools/lazno_vozilo.py` | `python tools\lazno_vozilo.py` |
+
+Aplikacija mora biti pokrenuta prva, jer čeka vozilo na portu 8084. Ako je aplikacija na drugom računaru: `python3 tools/lazno_vozilo.py 192.168.1.10 8084`.
+
+**Šta vozilo radi samo od sebe** (poslije START-a, dok je automatika uključena):
+
+| Dio | Tok | U aplikaciji |
+|---|---|---|
+| Kula (TUR) | SEARCH (5 s) → TRACK → AIM → FIRE → COOLDOWN (3 s) → SEARCH. AIM čeka da top bude napunjen. | „Meta (TUR)“ prati stanje, u logu `TUR: STATE=...` |
+| Top (GUN) | CHARGE → READY kod 40 V (oko 11 s) → FIRE → CHARGE | „Top (VCAP)“ raste do 40.0 V i padne na 0 poslije FIRE |
+| Vozilo (NAV) | Otprilike svakih 12 s prepreka: NAV_SLOW (`REASON=OBSTACLE`) → NAV_AVOID → NAV_CRUISE | „Vozilo (NAV)“ prati stanje |
+| Baterija | Ispod 30 % vozilo vozi sporije: NAV_SLOW (`REASON=BAT`) | Baterija žuta, Vozilo NAV_SLOW |
+| STOP / FAILSAFE | NAV_IDLE i TUR IDLE | Mod IDLE ili FAILSAFE |
+
+**Komande** (u terminalu lažnog vozila, slovo pa Enter):
+
+| Komanda | Šta vozilo radi | Šta se očekuje u aplikaciji |
+|---|---|---|
+| `w` | Šalje upozorenje baterije (29 %) | Žuti red `WARN BAT: LOW`, baterija žuta; dok vozi i Vozilo prelazi u NAV_SLOW (`REASON=BAT`) |
+| `e` | Šalje grešku topa | Crveni red `ERROR GUN: FAULT REASON=NO_RISE` |
+| `n` | Šalje red koji nije u dogovorenom formatu | Red sa nivoom `?`, „Neispravnih redova“ raste za 1, veza ostaje |
+| `b` | Baterija −10 % (ispod 30 % kao `w`, na 5 % i manje kao `f`) | Baterija opada u panelu |
+| `f` | Kritična baterija (4 %) | `ERROR BAT: CRITICAL` i `ERROR SYS: FAILSAFE REASON=BAT`, Mod FAILSAFE, START odbijen (`RES=REJECTED REASON=BAT`) |
+| `p` | Pauza: vozilo ništa ne šalje | Poslije 3 s „Konekcija prekinuta“. Vozilo se za 5 s samo ponovo spoji (`HELLO CONN=2`, `FAILSAFE REASON=LINK`, `LINK_RESTORED`). Ponovo `p` prije prekida = nastavi bez prekida. |
+| `s` | Spori start: prvi STAT poslije `RES=OK` kasni 2 s (ponovo `s` = isključi) | START zatamnjen dok ne stigne Mod RUN, veza se ne prekida |
+| `t` | Meta: top se odmah napuni, kula odmah ide TRACK → AIM → FIRE → COOLDOWN (samo dok vozi i dok je kula u SEARCH) | `GUN: READY`, pa cijeli ciklus kule i `GUN: FIRE` u logu i panelu |
+| `o` | Prepreka odmah: NAV_SLOW → NAV_AVOID → nazad (samo dok vozi) | Vozilo (NAV) prolazi kroz ta stanja |
+| `a` | Isključi automatiku (meta i prepreke samo na `t` i `o`); ponovo `a` = uključi | Ništa se ne dešava samo od sebe, korisno za miran test jedne stvari |
+| `q` | Vozilo zatvara konekciju | „Konekcija prekinuta“, dugmad onemogućena, zadnje poznato stanje ostaje |
+
+U aplikaciji probati i START, STOP (i SPACE), filtere nivoa i STAT, Obriši i Sačuvaj log.
+
+### 2. Test sa simulatorom
 
 Aplikacija je pokrenuta sa `./mvnw javafx:run` iz foldera `app`, a vozilo je glumio `app/tools/lazno_vozilo.py` na istom računaru (127.0.0.1:8084).
 
-Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3 
+Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3 · Izvršila: 
 
 | # | Slučaj | Očekivano | Rezultat | Datum |
 |---|---|---|---|---|
@@ -320,4 +363,11 @@ Okruženje: Ubuntu 24.04, OpenJDK 21, Python 3
 | 13 | Vozilo zatvara vezu (`q`) | „Konekcija prekinuta, čeka ponovnu konekciju“, dugmad onemogućena, prikazano zadnje poznato stanje | ✅ Prošlo | 21.12.2026 |
 | 14 | STOP na tipku SPACE | Razmak u modu RUN šalje STOP: `CMD=STOP RES=OK`, mod IDLE | ✅ Prošlo | 21.12.2026 |
 | 15 | START u FAILSAFE (veza aktivna) | `CMD=START RES=REJECTED REASON=BAT`, mod ostaje FAILSAFE, START ponovo dostupan | ✅ Prošlo | 21.12.2026 |
+| 16 | Automatski ciklus kule i topa | SEARCH → TRACK → AIM → FIRE → COOLDOWN → SEARCH; GUN CHARGE → READY (40 V) → FIRE; AIM čeka READY | ✅ Prošlo | 21.12.2026 |
+| 17 | Automatska prepreka | NAV_SLOW (`REASON=OBSTACLE`) → NAV_AVOID → NAV_CRUISE, panel prati stanja | ✅ Prošlo | 21.12.2026 |
+| 18 | Isključena automatika (`a`) | Započeta prepreka se završi, poslije toga nema novih prepreka ni mete | ✅ Prošlo | 21.12.2026 |
+| 19 | Meta (`t`) | Top se odmah napuni (READY ako nije bio pun), kula odmah prolazi cijeli ciklus | ✅ Prošlo | 21.12.2026 |
+| 20 | Prepreka (`o`) | Odmah NAV_SLOW → NAV_AVOID → NAV_CRUISE | ✅ Prošlo | 21.12.2026 |
+| 21 | Slaba baterija dok vozi (`w`) | `WARN BAT: LOW` i `NAV: STATE=NAV_SLOW REASON=BAT` | ✅ Prošlo | 21.12.2026 |
+| 22 | STOP dok vozi | `CMD=STOP RES=OK`, pa `NAV_IDLE` i `TUR IDLE`, Mod IDLE | ✅ Prošlo | 21.12.2026 |
 
