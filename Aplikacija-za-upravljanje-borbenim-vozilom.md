@@ -639,7 +639,6 @@ Uputstvo se provjerava na računaru koji nije korišten za razvoj aplikacije.
 |---|---|---|---|---|
 | Linux | OpenJDK 21 | | | |
 | Windows | | | | |
-| macOS | | | | |
 
 ---
 
