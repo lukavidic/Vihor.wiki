@@ -95,3 +95,24 @@ Napomene uz test:
 - **Takt:** prvi pokušaj sa kristalom (Fcy 4 MHz) dao je nečitljiv ispis na 9600. Sa FRC oscilatorom (Fcy 3.685 MHz) sve radi, pa je projekat prebačen na FRC.
 - **Adresa 0x60:** pored očekivanih 0x38 i 0x70 javlja se i 0x60. Vjerovatno je to vlastita adresa PWM kontrolera motora, a 0x70 njegova zajednička ("All Call") adresa, koja je kod čipa PCA9633 podrazumijevano 0x70. Oznaka čipa nije provjerena. Upravljanje motorima preko 0x70 radi (raniji test).
 - **Eho:** kontrolni znakovi (npr. ESC) se više ne vraćaju. Kad su se vraćali, PuTTY je na njih odgovarao i nastala je beskonačna petlja znakova.
+
+## Demonstracija: mini misija
+
+Program `firmware/tests/demo_misija.c` (#95) spaja sve biblioteke u jedan scenario, kao umanjena verzija vozila: START i STOP iz aplikacije preko ESP-01 (ili u terminalu), vožnja i izbjegavanje prepreka (HC-SR04), traženje mete kulom (servo i IR), nadzor baterije i FAILSAFE pri gubitku veze. Top nije spojen: FIRE je samo stanje.
+
+**Povezivanje:** isto kao za pojedinačne komponente. Razlike: HC-SR04 TRIG i ECHO preko ~1k (ECHO preko 10k ne radi), servo napajanje sa servo-headera JoyCar-a (sa EasyPIC-a trzaj servoa izazove reset BOR), ESP-01 i IR dobijaju 3.3 V sa mikroBUS-a. Prije prevođenja upisati mrežu i IP računara u `wifi_secrets.h`.
+
+**Komande u terminalu:** START, STOP (ili SPACE), STAT, WIFI, OBS (dijagnostika HC-SR04), IR (dijagnostika IR senzora).
+
+**Podešavanja na vrhu fajla:** `USE_OBSTACLE`, `USE_VCAP`, `FIRE_KICK_DEG`, `SCAN_LIMIT_DEG`, brzine i pragovi.
+
+| # | Slučaj | Rezultat | Datum |
+|---|---|---|---|
+| 1 | Spajanje na aplikaciju (HELLO, STAT svake sekunde) | ✅ | 21.12.2026 |
+| 2 | START i STOP iz aplikacije, SPACE | ✅ | 21.12.2026 |
+| 3 | Prepreka: NAV_SLOW | ✅ | 21.12.2026 |
+| 4 | Meta: TRACK → AIM → FIRE → COOLDOWN, vozilo stoji dok prati | ✅ | 22.12.2026 |
+| 5 | Baterija: WARN, CRITICAL, FAILSAFE | ✅ | 21.12.2026 |
+| 6 | Uzrok reseta (`reset: BOR` pri trzaju servoa) | ✅ | 21.12.2026 |
+| 7 | NAV_AVOID i BLOCKED na postolju | TBD | |
+| 8 | Prekid WiFi-ja dok vozilo radi (FAILSAFE REASON=LINK) | TBD | |
