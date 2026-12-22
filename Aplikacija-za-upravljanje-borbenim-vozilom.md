@@ -575,7 +575,7 @@ Uputstvo korak po korak, za računar na kojem aplikacija nikad nije pokretana. Z
 
 | Sistem | Kako |
 |---|---|
-| **Windows** | Na [adoptium.net](https://adoptium.net/temurin/releases/?version=21) preuzeti **Temurin 21 (LTS)**, Windows x64, `.msi`. Pri instalaciji uključiti **Set JAVA_HOME variable** i **Add to PATH**. |
+| **Windows** | Na [adoptium.net](https://adoptium.net/temurin/releases/?version=21) preuzeti **Temurin 21 (LTS)**, Windows x64, `.msi`. Pri instalaciji uključiti **Set JAVA_HOME variable** (po defaultu je isključeno) i **Modify PATH variable**. |
 | **Linux** (Ubuntu/Debian) | `sudo apt update` pa `sudo apt install openjdk-21-jdk` |
 | **macOS** | Na [adoptium.net](https://adoptium.net/temurin/releases/?version=21) preuzeti **Temurin 21 (LTS)**, `.pkg` (aarch64 za Apple Silicon M1/M2/M3, x64 za Intel). Ili sa Homebrew-om: `brew install --cask temurin@21` |
 
@@ -637,8 +637,8 @@ Uputstvo se provjerava na računaru koji nije korišten za razvoj aplikacije.
 
 | Sistem | JDK | Izvršio/la | Datum | Rezultat |
 |---|---|---|---|---|
-| Linux | OpenJDK 21 | | | |
-| Windows | | | | |
+| Linux (Ubuntu) | OpenJDK 21 (`openjdk-21-jdk`) | Luka | 21.12.2026 | ✅ Radi: svjež `git clone`, `./mvnw javafx:run`, lažno vozilo spojeno |
+| Windows 11 | Temurin 21.0.13 | Luka | 21.12.2026 | ✅ Radi: `.\mvnw.cmd javafx:run`, lažno vozilo i pravo vozilo (ESP-01) spojeni |
 
 ---
 
