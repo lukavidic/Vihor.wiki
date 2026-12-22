@@ -4,6 +4,8 @@ PC aplikacija (Java + JavaFX) za upravljanje borbenim vozilom: komande START i S
 
 - [Interfejs i poruke](#interfejs-i-poruke): konekcija, komande, format log poruka (#73)
 - [Dizajn GUI-ja](#dizajn-gui-ja): izgled prozora i ponašanje po stanjima (#74)
+- [Projektovanje](#projektovanje): klase, niti, dijagrami toka, biblioteke i verzije (#78)
+- [Instalacija i pokretanje](#instalacija-i-pokretanje): korak po korak za Windows, Linux i macOS (#78)
 - [Testiranje](#testiranje): testiranje bez vozila sa lažnim vozilom (#76), tabela testova (#77)
 
 Izvorni dokumenti su u repozitoriju: `docs/architecture/app-interface.md` i `docs/architecture/app-gui.md`.
