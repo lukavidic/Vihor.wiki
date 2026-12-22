@@ -95,7 +95,3 @@ Napomene uz test:
 - **Takt:** prvi pokušaj sa kristalom (Fcy 4 MHz) dao je nečitljiv ispis na 9600. Sa FRC oscilatorom (Fcy 3.685 MHz) sve radi, pa je projekat prebačen na FRC.
 - **Adresa 0x60:** pored očekivanih 0x38 i 0x70 javlja se i 0x60. Vjerovatno je to vlastita adresa PWM kontrolera motora, a 0x70 njegova zajednička ("All Call") adresa, koja je kod čipa PCA9633 podrazumijevano 0x70. Oznaka čipa nije provjerena. Upravljanje motorima preko 0x70 radi (raniji test).
 - **Eho:** kontrolni znakovi (npr. ESC) se više ne vraćaju. Kad su se vraćali, PuTTY je na njih odgovarao i nastala je beskonačna petlja znakova.
-
-## Predložak stranice za komponentu
-
-Stranica svake komponente prati [Šablon komponente](Šablon-komponente).
