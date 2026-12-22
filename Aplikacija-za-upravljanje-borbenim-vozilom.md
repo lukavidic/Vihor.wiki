@@ -297,6 +297,352 @@ Filter, Obriši i Sačuvaj log rade u svim stanjima.
 
 ---
 
+## Projektovanje
+
+Kod aplikacije je u folderu `app/` na grani `dev`. Ovaj dio opisuje kako je aplikacija napravljena: klase, niti, tok glavnih radnji i korištene biblioteke. Ponašanje prema vozilu je u dijelu [Interfejs i poruke](#interfejs-i-poruke) (#73), a izgled prozora u dijelu [Dizajn GUI-ja](#dizajn-gui-ja) (#74).
+
+### 1. Struktura klasa i paketa
+
+Sve klase su u jednom paketu, `vihor.app`. Aplikacija je mala (oko 1 250 linija Jave), pa više paketa ne bi donijelo ništa osim dužih importa.
+
+```
+app/
+├── pom.xml                         Maven projekat: verzije Jave, JavaFX-a i pluginova
+├── mvnw, mvnw.cmd, .mvn/           Maven wrapper (Maven se ne instalira posebno)
+├── src/main/java/vihor/app/        izvorni kod (tabela ispod)
+├── src/main/resources/vihor/app/
+│   ├── main.fxml                   izgled prozora (može se otvoriti u Scene Builderu)
+│   └── app.css                     boje i stilovi
+└── tools/lazno_vozilo.py           lažno vozilo za testiranje (#76)
+```
+
+Klase su podijeljene u tri sloja. Mreža ne zna ništa o ekranu, a pravila stanja ne zavise od JavaFX-a, pa se mogu provjeriti i bez prozora.
+
+| Sloj | Klasa | Zadatak |
+|---|---|---|
+| Ulaz | `App` | Ulazna tačka (`main`). Učitava `main.fxml`, otvara prozor, prilagođava ga veličini ekrana i pokreće server. Pri zatvaranju prozora gasi server. |
+| Ekran | `MainController` | Kontroler prozora. Prima događaje servera, predaje ih `AppState`-u i poslije svakog događaja osvježi ekran. Obrađuje dugmad (START, STOP, Obriši, Sačuvaj log), SPACE, filtere i auto-skrol. |
+| Pravila | `AppState` | Stanje aplikacije i pravila iz Dizajna GUI-ja: u kojem je stanju konekcija, šta piše u traci statusa, koja su dugmad omogućena, praćenje odgovora na START. Nema JavaFX koda. |
+| Pravila | `ConnectionState` | Četiri stanja aplikacije: `NOT_CONNECTED`, `WAITING_START`, `RUNNING`, `LOST`. |
+| Mreža | `VehicleServer` | TCP server na portu 8084. Prima jedno vozilo, čeka HELLO, šalje PING i komande, otkriva prekid veze (3 s) i HELLO timeout (5 s). |
+| Poruke | `LogParser` | Dijeli primljeni red regularnim izrazom iz [4.1](#41-format-reda) na vrijeme, nivo, modul i tijelo. Neispravan red ne baca izuzetak nego se vraća sa nivoom `?`. |
+| Poruke | `LogLine` | Jedan red u tabeli logova (record): vrijeme vozila, vrijeme prijema, nivo, modul, tijelo i originalni tekst. Redovi koje dodaje aplikacija imaju modul `APP`. |
+| Poruke | `Level` | Nivo poruke: `INFO`, `WARN`, `ERROR` i `INVALID` (prikazuje se kao `?`). |
+| Poruke | `VehicleStatus` | Stanje vozila iz poruke `STAT` (record): MODE, NAV, TUR, BAT, VBAT, VCAP. Puni panel stanja. |
+| Fajl | `LogFile` | Dugme Sačuvaj log: upisuje sve primljene redove u `.txt` fajl (UTF-8), bez obzira na filter. |
+
+```mermaid
+classDiagram
+    direction LR
+    class App {
+        +start(Stage)
+        +stop()
+        +main(String[])
+    }
+    class MainController {
+        -AppState state
+        -VehicleServer server
+        -ObservableList~LogLine~ lines
+        +startServer(InetSocketAddress)
+        +installShortcuts(Scene)
+        +shutdown()
+        -onStart()
+        -onStop()
+        -refresh()
+    }
+    class AppState {
+        +line(LogLine)
+        +vehicleConnected(...)
+        +connectionLost(...)
+        +startSent()
+        +state() ConnectionState
+        +canStart() boolean
+        +canStop() boolean
+    }
+    class VehicleServer {
+        +start()
+        +stop()
+        +sendCommand(String) boolean
+    }
+    class Listener {
+        <<interface>>
+        +onListening(int)
+        +onLine(LogLine)
+        +onVehicleConnected(...)
+        +onHelloTimeout(String)
+        +onConnectionLost(String)
+        +onServerError(String)
+    }
+    class LogParser {
+        +parse(String, LocalTime)$ LogLine
+        +keyValues(String)$ Map
+    }
+    class LogLine {
+        <<record>>
+    }
+    class VehicleStatus {
+        <<record>>
+        +fromStat(String)$ VehicleStatus
+    }
+    class ConnectionState {
+        <<enum>>
+    }
+    class Level {
+        <<enum>>
+    }
+    class LogFile {
+        +write(Path, List, LocalDateTime)$
+    }
+
+    App --> MainController : učitava iz main.fxml
+    MainController --> AppState
+    MainController --> VehicleServer : pokreće, šalje komande
+    MainController ..|> Listener : ServerEvents
+    VehicleServer --> Listener : događaji (Platform.runLater)
+    VehicleServer --> LogParser
+    MainController --> LogFile
+    AppState --> VehicleStatus
+    AppState --> ConnectionState
+    LogParser --> LogLine
+    LogLine --> Level
+```
+
+### 2. Niti (mreža i GUI)
+
+Mreža radi u svojim nitima, pa prozor nikad ne čeka na vozilo. Ni spora ni prekinuta veza ne zamrzava ekran.
+
+| Nit | Ko je pravi | Šta radi |
+|---|---|---|
+| **JavaFX Application Thread** | JavaFX | Sve na ekranu: dugmad, tabela, panel stanja. Samo ova nit mijenja `AppState` i ekran. |
+| `vihor-net-accept` | `VehicleServer.start()` | Otvara port 8084 i čeka da se vozilo spoji (`accept`). Za svaku konekciju pokreće nit za čitanje. |
+| `vihor-net-reader` | jedna po konekciji | Čita redove od vozila do kraja reda (najviše 100 znakova), parsira ih i prepoznaje HELLO. Kad vozilo zatvori vezu, javlja prekid. |
+| `vihor-net-timer` | `ScheduledExecutorService` | Svakih 100 ms provjerava rokove (HELLO za 5 s, prekid poslije 3 s tišine) i šalje PING svake sekunde. **Sve slanje** (PING, START, STOP) ide kroz ovu nit, pa se dva reda nikad ne izmiješaju. |
+
+Sve mrežne niti su *daemon* niti, pa ne drže aplikaciju živom kad se prozor zatvori.
+
+**Pravilo:** mrežne niti nikad ne diraju ekran. Svaki događaj (`onLine`, `onVehicleConnected`, `onConnectionLost`...) `VehicleServer` predaje kroz `Platform.runLater`, pa se izvršava u JavaFX niti. Zbog toga `AppState` i lista redova ne trebaju nikakvu sinhronizaciju. Jedini dijeljeni podatak između mrežnih niti je trenutna konekcija, i on je zaštićen sa `synchronized`.
+
+```mermaid
+flowchart LR
+    V(["Vozilo<br/>(ESP-01)"])
+    subgraph NET["Mrežne niti (VehicleServer)"]
+        A["vihor-net-accept<br/>čeka konekciju"]
+        R["vihor-net-reader<br/>čita i parsira redove"]
+        T["vihor-net-timer<br/>PING, rokovi, slanje"]
+    end
+    subgraph FX["JavaFX Application Thread"]
+        C["MainController<br/>+ AppState"]
+        E["Ekran"]
+    end
+    V -- "TCP spajanje" --> A
+    A -- "pokreće" --> R
+    V -- "redovi" --> R
+    T -- "PING, START, STOP" --> V
+    R -- "Platform.runLater" --> C
+    T -- "Platform.runLater<br/>(prekid, HELLO timeout)" --> C
+    C -- "sendCommand" --> T
+    C --> E
+```
+
+### 3. Dijagrami toka
+
+#### 3.1 Pokretanje aplikacije
+
+```mermaid
+flowchart TD
+    S(["./mvnw javafx:run"]) --> M["App.main → JavaFX pokreće App.start"]
+    M --> F["Učitava main.fxml i app.css<br/>pravi MainController"]
+    F --> I["MainController.initialize:<br/>kolone tabele, filteri, auto-skrol"]
+    I --> K["installShortcuts: SPACE = STOP"]
+    K --> W["Prikazuje prozor (najmanje 900 × 600)<br/>i smanjuje ga ako je veći od ekrana"]
+    W --> SS["startServer: pravi VehicleServer"]
+    SS --> AT["Pokreće nit vihor-net-accept<br/>i tajmer od 100 ms"]
+    AT --> P{"Port 8084 slobodan?"}
+    P -- da --> L["onListening → traka statusa:<br/>Čeka se vozilo na portu 8084"]
+    P -- ne --> E["onServerError → crveni red u logu<br/>i poruka u traci statusa"]
+    L --> WAIT(["Konekcija nije uspostavljena,<br/>START i STOP onemogućeni"])
+```
+
+#### 3.2 Prijem poruke
+
+```mermaid
+flowchart TD
+    R(["Nit vihor-net-reader:<br/>stigli su bajtovi od vozila"]) --> RL["readLine: čita do kraja reda,<br/>čuva najviše 100 znakova"]
+    RL --> EOF{"Konekcija zatvorena?"}
+    EOF -- da --> LOST(["Prekid veze (3.4)"])
+    EOF -- ne --> TS["Pamti vrijeme zadnjeg reda<br/>(za provjeru prekida)"]
+    TS --> PA["LogParser.parse"]
+    PA --> EM{"Prazan red?"}
+    EM -- da --> RL
+    EM -- ne --> RX{"Odgovara formatu<br/>[t s] NIVO MOD: tijelo?"}
+    RX -- ne --> INV["LogLine sa nivoom ?"]
+    RX -- da --> OK["LogLine: vrijeme, nivo, modul, tijelo"]
+    OK --> HE{"Prvi HELLO<br/>na ovoj konekciji?"}
+    HE -- da --> CON["onVehicleConnected:<br/>Konekcija uspostavljena"]
+    HE -- ne --> ON
+    CON --> ON
+    INV --> ON["onLine → Platform.runLater"]
+    ON --> AS["JavaFX nit: AppState.line"]
+    AS --> T1{"Vrsta reda"}
+    T1 -- neispravan --> CNT["Neispravnih redova + 1"]
+    T1 -- STAT --> ST["VehicleStatus.fromStat:<br/>puni panel stanja"]
+    T1 -- "CMD=START RES=..." --> SR["Ažurira čekanje odgovora na START"]
+    T1 -- ostalo --> ADD
+    CNT --> ADD
+    ST --> ADD
+    SR --> ADD["Dodaje red u listu"]
+    ADD --> FIL["Filter (INFO, WARN, ERROR, STAT)<br/>i auto-skrol"]
+    FIL --> REF["refresh: traka statusa, dugmad, panel"]
+    REF --> RL
+```
+
+#### 3.3 Slanje komande
+
+```mermaid
+flowchart TD
+    B(["Klik na START"]) --> CS{"canStart?<br/>spojeno, Mod nije RUN,<br/>prethodni START nije u toku"}
+    CS -- ne --> X(["Ništa se ne šalje"])
+    CS -- da --> SC["server.sendCommand(START)"]
+    SC --> EST{"Konekcija uspostavljena?"}
+    EST -- ne --> X
+    EST -- da --> Q["Komanda ide u nit vihor-net-timer<br/>i šalje se kao red START"]
+    Q --> SS["AppState.startSent:<br/>START onemogućen dok ne stigne odgovor"]
+    SS --> RES{"Odgovor vozila"}
+    RES -- "RES=REJECTED / IGNORED" --> EN(["START ponovo omogućen"])
+    RES -- "RES=OK" --> WS["Čeka prvi sljedeći STAT"]
+    WS --> MR{"STAT MODE=RUN?"}
+    MR -- da --> RUN(["Konekcija uspostavljena – vozi"])
+    MR -- ne --> EN
+
+    S2(["Klik na STOP ili SPACE"]) --> CP{"canStop? (vozilo spojeno)"}
+    CP -- ne --> X
+    CP -- da --> Q2["sendCommand(STOP), odmah, bez potvrde"]
+    Q2 --> R2(["Vozilo: CMD=STOP RES=OK,<br/>STAT MODE=IDLE"])
+```
+
+#### 3.4 Prekid veze
+
+```mermaid
+flowchart TD
+    T(["Tajmer, svakih 100 ms"]) --> C{"Postoji konekcija?"}
+    C -- ne --> T
+    C -- da --> H{"HELLO stigao?"}
+    H -- ne --> H5{"Prošlo više od 5 s<br/>od spajanja?"}
+    H5 -- ne --> T
+    H5 -- da --> HT["Zatvara konekciju<br/>onHelloTimeout: WARN APP u logu"]
+    HT --> T
+    H -- da --> S3{"Više od 3 s<br/>bez ijednog reda?"}
+    S3 -- da --> DROP
+    S3 -- ne --> PG{"Prošla 1 s od<br/>zadnjeg PING-a?"}
+    PG -- da --> PING["Šalje PING"] --> T
+    PG -- ne --> T
+
+    RD(["Reader: vozilo zatvorilo vezu"]) --> DROP
+    SE(["Greška pri slanju"]) --> DROP
+    NC(["Nova konekcija dok postoji stara"]) --> DROP
+
+    DROP["Zatvara socket<br/>onConnectionLost(razlog)"] --> UI["JavaFX nit: WARN APP u logu,<br/>Konekcija prekinuta, dugmad onemogućena,<br/>panel prikazuje zadnje poznato stanje"]
+    UI --> AC(["Server i dalje čeka na portu 8084.<br/>Novi HELLO → Konekcija uspostavljena"])
+```
+
+### 4. Korištene biblioteke i zavisnosti
+
+Aplikacija nema drugih zavisnosti osim JavaFX-a. Maven sam preuzme sve što treba pri prvom pokretanju (potreban je internet).
+
+| Šta | Verzija | Gdje je zadano | Napomena |
+|---|---|---|---|
+| Java (JDK) | **21** ili noviji | `pom.xml`: `maven.compiler.release` = 21 | Kod se kompajlira za Javu 21 (LTS). Treba JDK, ne samo JRE, jer se kod kompajlira. |
+| JavaFX (`javafx-controls`, `javafx-fxml`) | 21.0.13 | `pom.xml`: `javafx.version` | Maven sam bira biblioteke za Windows, Linux ili macOS. JavaFX se ne instalira posebno. |
+| Maven | 3.9.16 | `.mvn/wrapper/maven-wrapper.properties` | Ne instalira se: `mvnw` ga preuzme pri prvom pokretanju. |
+| Maven wrapper | 3.3.4 | `.mvn/wrapper/maven-wrapper.properties` | Skripte `mvnw` (Linux, macOS) i `mvnw.cmd` (Windows). |
+| `maven-compiler-plugin` | 3.14.1 | `pom.xml` | Kompajliranje. |
+| `javafx-maven-plugin` | 0.0.8 | `pom.xml` | Komanda `javafx:run`. Glavna klasa: `vihor.app.App`. |
+| Python (samo za lažno vozilo) | 3.8 ili noviji | `app/tools/lazno_vozilo.py` | Nije potreban za samu aplikaciju. Bez dodatnih paketa. |
+
+### 5. Interfejs i format poruka
+
+Komande, format log poruka, poruka stanja `STAT`, tok veze i neispravne poruke su opisani u dijelu [Interfejs i poruke](#interfejs-i-poruke) na ovoj stranici (#73). Izvorni dokument je `docs/architecture/app-interface.md`.
+
+---
+
+## Instalacija i pokretanje
+
+Uputstvo korak po korak, za računar na kojem aplikacija nikad nije pokretana. Za svaki korak su komande za Windows, Linux (Ubuntu/Debian) i macOS.
+
+### 1. Instalacija JDK 21
+
+| Sistem | Kako |
+|---|---|
+| **Windows** | Na [adoptium.net](https://adoptium.net/temurin/releases/?version=21) preuzeti **Temurin 21 (LTS)**, Windows x64, `.msi`. Pri instalaciji uključiti **Set JAVA_HOME variable** i **Add to PATH**. |
+| **Linux** (Ubuntu/Debian) | `sudo apt update` pa `sudo apt install openjdk-21-jdk` |
+| **macOS** | Na [adoptium.net](https://adoptium.net/temurin/releases/?version=21) preuzeti **Temurin 21 (LTS)**, `.pkg` (aarch64 za Apple Silicon M1/M2/M3, x64 za Intel). Ili sa Homebrew-om: `brew install --cask temurin@21` |
+
+Provjera, u **novom** terminalu (Windows: PowerShell):
+
+```
+java -version
+```
+
+Treba da piše `21` ili veći broj, npr. `openjdk version "21.0.x"`.
+
+### 2. Instalacija Gita i kloniranje repozitorija
+
+Git: Windows sa [git-scm.com](https://git-scm.com/download/win), Linux `sudo apt install git`, macOS `xcode-select --install`.
+
+```
+git clone https://github.com/lukavidic/Vihor.git
+cd Vihor
+git checkout dev
+```
+
+Aplikacija je na grani `dev` (na `main` dolazi pri izdavanju verzije).
+
+### 3. Kompajliranje i pokretanje
+
+Iz foldera `app`:
+
+| | Linux / macOS | Windows (PowerShell) |
+|---|---|---|
+| Ulazak u folder | `cd app` | `cd app` |
+| Samo kompajliranje | `./mvnw compile` | `.\mvnw.cmd compile` |
+| Pokretanje | `./mvnw javafx:run` | `.\mvnw.cmd javafx:run` |
+
+`javafx:run` sam i kompajlira, pa je dovoljno samo pokretanje. Prvo pokretanje traje nekoliko minuta, jer se preuzimaju Maven i JavaFX (u `~/.m2`). Sljedeća traju nekoliko sekundi.
+
+Kad se otvori prozor **„Vihor – upravljanje borbenim vozilom“** sa porukom „Čeka se vozilo na portu 8084“, aplikacija radi. Isprobati je bez vozila: [Testiranje bez vozila](#1-testiranje-bez-vozila).
+
+### 4. Mreža (za pravo vozilo)
+
+- Računar i vozilo moraju biti na **istoj WiFi mreži**, a u firmveru vozila mora biti upisana IP adresa računara (Windows: `ipconfig`, Linux: `ip a`, macOS: `ipconfig getifaddr en0`).
+- Firewall mora propustiti port **8084**. Windows pri prvom pokretanju pita da li Java smije koristiti mrežu: dozvoliti bar za **privatne mreže**.
+
+### 5. Česti problemi
+
+| Problem | Rješenje |
+|---|---|
+| `java: command not found` / `'java' is not recognized` | JDK nije instaliran ili nije u PATH-u. Ponoviti korak 1 i otvoriti **novi** terminal. |
+| `The JAVA_HOME environment variable is not defined correctly` | `JAVA_HOME` pokazuje na pogrešan folder. Windows: ponovo instalirati Temurin sa opcijom Set JAVA_HOME. Linux/macOS: `unset JAVA_HOME` ili ga postaviti na folder JDK-a. |
+| `./mvnw: Permission denied` (Linux, macOS) | `chmod +x mvnw` |
+| `mvnw` se ne izvrši u PowerShellu | Kucati `.\mvnw.cmd javafx:run` (sa `.\` na početku). |
+| Greška pri prvom pokretanju pri preuzimanju | Potreban je internet. Pokušati ponovo. |
+| U traci statusa: „Port 8084 nije moguće otvoriti“ | Port je zauzet, najčešće je aplikacija već pokrenuta u drugom prozoru. Zatvoriti je. |
+| Na Javi 24+ upozorenje `sun.misc.Unsafe ... will be removed` | Bezopasno, dolazi iz JavaFX 21. |
+| Vozilo se ne spaja | Provjeriti da su na istoj mreži, IP adresu u firmveru i firewall (korak 4). Prvo probati sa lažnim vozilom na istom računaru. |
+
+### 6. Provjera uputstva
+
+Uputstvo se provjerava na računaru koji nije korišten za razvoj aplikacije.
+
+| Sistem | JDK | Izvršio/la | Datum | Rezultat |
+|---|---|---|---|---|
+| Linux | OpenJDK 21 | | | |
+| Windows | | | | |
+| macOS | | | | |
+
+---
+
+
+
 ## Testiranje
 
 ### 1. Testiranje bez vozila
